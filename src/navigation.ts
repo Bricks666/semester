@@ -1,6 +1,7 @@
 import type { SavedProgram } from './model/types.ts';
 interface NavigationInput { programId?: string; tab?: string | null; courseId?: string }
 import {parseProgram} from './domain.ts';
+export const transferPrefix = '#transfer=';
 
 export function resolveNavigation(input: NavigationInput, programs: Pick<SavedProgram,"id"|"raw">[], fallbackId = '') {
   const requested = programs.find(p => p.id === input.programId);

@@ -1,6 +1,6 @@
 import { derive, state } from '../model/reactivity.svelte.ts';
 import { active, activeId, canReplace, changeCourse, choiceRestriction, focusedSemester, jumpToCourse, moveRestriction, navigate, notice, program } from '../model/workspace.ts';
-import type { MoveSource, StudyStatus, Tab } from '../model/types.ts';
+import type { MoveSource, SavedProgram, StudyStatus, Tab } from '../model/types.ts';
 import { semesterName } from '../occurrences.ts';
 import { showGraph } from './course-graph.ts';
 import { inspectCourse, zoom } from './workspace.ts';
@@ -9,7 +9,9 @@ export type DialogState =
   | { kind: 'rename' | 'grades' | 'semester'; opener?: HTMLElement }
   | { kind: 'picker'; groupId: string; index: number; semester: number; opener?: HTMLElement }
   | { kind: 'move'; source: Partial<MoveSource>; opener?: HTMLElement }
-  | { kind: 'graph'; courseId: string; opener?: HTMLElement };
+  | { kind: 'graph'; courseId: string; opener?: HTMLElement }
+  | { kind: 'send-plan'; plan: SavedProgram; opener?: HTMLElement }
+  | { kind: 'receive-plan'; fragment: string };
 
 export const dialog = state<DialogState | null>(null);
 export const canvasPosition = new Map<string, { x: number; y: number; zoom: number }>();

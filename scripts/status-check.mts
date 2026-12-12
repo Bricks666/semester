@@ -52,7 +52,7 @@ try{
 
  await page.screenshot({path:'/tmp/semester-segmented-overview.png',fullPage:true});
 
- const downloaded=page.waitForEvent('download');await page.locator('.program-actions-trigger').click();await page.locator('#export').click();
+ const downloaded=page.waitForEvent('download');await page.locator('.program-actions-trigger').click();await page.getByRole('button',{name:'Export',exact:true}).click();await page.getByRole('button',{name:'Download JSON backup',exact:true}).click();await page.getByRole('button',{name:'Close transfer dialog',exact:true}).click();
  const download=await downloaded,backup=JSON.parse(await readFile(await download.path(),'utf8'));
  assert.equal(backup.format,'semester-backup-v5');assert.equal(backup.statuses['6103'],'finished');
  await page.locator('#upload').setInputFiles({name:'restored.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});

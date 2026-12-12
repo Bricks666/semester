@@ -5,6 +5,7 @@
   import MoveDialog from './MoveDialog.svelte';
   import CourseGraph from './CourseGraph.svelte';
   import GradeSettings from './GradeSettings.svelte';
+  import PhoneTransfer from './PhoneTransfer.svelte';
 
   const modal = $derived(dialog()), choice = $derived(picker());
   let error = $state('');
@@ -23,6 +24,12 @@
   <CourseGraph opener={modal.opener} />
 {:else if modal?.kind === 'grades'}
   <GradeSettings opener={modal.opener} />
+{:else if modal?.kind === 'send-plan'}
+  <PhoneTransfer plan={modal.plan} opener={modal.opener} {close} />
+{:else if modal?.kind === 'receive-plan'}
+  {#key modal.fragment}
+    <PhoneTransfer fragment={modal.fragment} {close} />
+  {/key}
 {:else if modal?.kind === 'picker' && choice}
   <Modal id="course-picker" className="course-picker" title="course-picker-title" opener={modal.opener} {close}>
     <button class="close-course-picker" aria-label="Close course picker" onclick={close}>×</button>

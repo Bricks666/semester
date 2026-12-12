@@ -2,7 +2,7 @@
   import { sitePath } from '../site.ts';
   import { onMount } from 'svelte';
   import {
-    backup, deleteProgram, effectiveTheme, exploreSample, importPrograms, initialize,
+    deleteProgram, effectiveTheme, exploreSample, importPrograms, initialize,
     notice, online, openProgram, restoreNavigation, setTheme, systemDark,
   } from '../view-model/commands.ts';
   import type { Theme } from '../model/types.ts';
@@ -11,6 +11,7 @@
   import { active, program } from '../model/workspace.ts';
   import { dialog, viewTab } from '../view-model/interaction.ts';
   import { dismissStatistics } from '../view-model/tooltip.ts';
+  import { transferPrefix } from '../navigation.ts';
   import Canvas from './Canvas.svelte';
   import Dialogs from './Dialogs.svelte';
   import GpaPlanner from './GpaPlanner.svelte';
@@ -34,15 +35,11 @@
     menu.style.top = `${anchor.bottom + 8 + height < innerHeight ? anchor.bottom + 8 : Math.max(10, anchor.top - height - 8)}px`;
   }
 
-  function downloadBackup() {
-    menu?.hidePopover();
-    const { name, content } = backup();
-    const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  function receiveTransfer() {
+    const fragment = location.hash;
+    if (!fragment.startsWith(transferPrefix)) return;
+    history.replaceState(history.state, '', location.pathname + location.search);
+    dialog.set({ kind: 'receive-plan', fragment });
   }
 
   onMount(() => {
@@ -53,10 +50,12 @@
     setDeviceTheme();
     setConnection();
     initialize();
+    receiveTransfer();
     media.addEventListener('change', setDeviceTheme);
     window.addEventListener('online', setConnection);
     window.addEventListener('offline', setConnection);
     window.addEventListener('popstate', restore);
+    window.addEventListener('hashchange', receiveTransfer);
     if ('serviceWorker' in navigator && import.meta.env.PROD) {
       navigator.serviceWorker.register(sitePath('sw.js')).catch(() => notice.set('Offline setup failed. Reload while connected to try again.'));
     }
@@ -65,6 +64,7 @@
       window.removeEventListener('online', setConnection);
       window.removeEventListener('offline', setConnection);
       window.removeEventListener('popstate', restore);
+      window.removeEventListener('hashchange', receiveTransfer);
     };
   });
 
@@ -168,7 +168,10 @@
       ontoggle={positionMenu} aria-label="Saved program actions">
       <span class="program-tag">SAVED PROGRAM</span><h3>{vm.name}</h3>
       <button id="rename" onclick={() => { menu?.hidePopover(); dialog.set({ kind: 'rename', opener: document.querySelector<HTMLElement>('.program-actions-trigger') ?? undefined }); }}>Rename saved program</button>
-      <button id="export" onclick={downloadBackup}>Export backup</button>
+      <button id="transfer-plan" onclick={() => {
+        menu?.hidePopover();
+        if (plan) dialog.set({ kind: 'send-plan', plan, opener: document.querySelector<HTMLElement>('.program-actions-trigger') ?? undefined });
+      }}>Export</button>
       <button id="delete" class="danger" onclick={() => {
         menu?.hidePopover();
         if (confirm(`Delete “${vm.name}” and its saved selections?`)) { deleteProgram(); }

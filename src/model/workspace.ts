@@ -9,6 +9,7 @@ import type { Catalog, GradeBand, MoveRequest, Plan, Program, SavedProgram, Scor
 import { parseTheme, resolveColorScheme, storageKey } from './theme.ts';
 
 import { siteBase, sitePath } from '../site.ts';
+import type { TransferArchive } from './phone-transfer.ts';
 
 const backupFormats = new Set([1, 2, 3, 4, 5].map(version => `semester-backup-v${version}`));
 export const errorMessage = (error: unknown) => error instanceof Error ? error.message : String(error);
@@ -100,14 +101,24 @@ export function updatePlan(patch: Partial<SavedProgram>) {
   persist();
 }
 
-export function addProgram(data: unknown, name: string) {
+function prepareProgram(data: unknown) {
   if (!data || typeof data !== 'object') throw Error('Expected a program JSON object.');
   const source = data as { format?: string; raw?: Catalog } & Partial<Plan>;
   const isBackup = !!source.format && backupFormats.has(source.format);
   const raw = (isBackup ? source.raw : data) as Catalog;
   const record = isBackup ? source : undefined;
   const model = parseProgram(raw, record) as Program;
-  const item = { id: crypto.randomUUID(), name, raw, ...normalPlan(model, record) };
+  return { model, raw, plan: normalPlan(model, record) };
+}
+
+export function describeProgram(data: unknown) {
+  const { model } = prepareProgram(data);
+  return { title: model.name, courses: model.courses.length };
+}
+
+export function addProgram(data: unknown, name: string) {
+  const { raw, plan } = prepareProgram(data);
+  const item = { id: crypto.randomUUID(), name, raw, ...plan };
   programs.set(current => [...current, item]);
   navigate({ programId: item.id, tab: 'overview', courseId: '' });
   persist();
@@ -148,9 +159,13 @@ export function deleteProgram() {
   navigate({ programId: programs()[0]?.id || '', tab: 'overview', courseId: '' }, true);
   persist();
 }
-export function backup() {
-  const { id: _id, name, ...data } = current().plan;
-  return { name: name.replace(/\.json$/i, '') + '-backup.json', content: JSON.stringify({ format: 'semester-backup-v5', ...data }, null, 2) };
+export function programArchive(plan: SavedProgram): TransferArchive {
+  const { id: _id, name, ...data } = plan;
+  return { name, backup: { format: 'semester-backup-v5', ...data } };
+}
+export function backup(plan = current().plan) {
+  const archive = programArchive(plan);
+  return { name: archive.name.replace(/\.json$/i, '') + '-backup.json', content: JSON.stringify(archive.backup, null, 2) };
 }
 
 function optionalSlot(groupId: string, semester?: number) {
