@@ -36,3 +36,10 @@ test('GPA Planner is a program tab and legacy Settings links redirect to it',()=
   assert.equal(navigationUrl('http://localhost/?course=6103',{programId:'first',tab,courseId:''}),`/programs/first/${tab}`);
  }
 });
+test('saved program URLs stay inside the deployment base', () => {
+ const base = '/semester/';
+ const link = 'https://example.com/semester/programs/second/canvas?course=6104';
+ assert.equal(readNavigation(link, programs, 'first', base).programId, 'second');
+ assert.equal(navigationUrl(link, {programId:'second',tab:'gpa'}, base), '/semester/programs/second/gpa');
+ assert.equal(navigationUrl(link, {programId:'',tab:'overview'}, base), '/semester/');
+});

@@ -9,7 +9,10 @@
     "preview": "vite preview --host 0.0.0.0",
     "test": "node tests/domain.test.ts && node tests/layout.test.ts && node tests/navigation.test.ts && node tests/status.test.ts && node tests/gpa.test.ts && node tests/slots.test.ts && node tests/graph.test.ts && node tests/scheduling.test.ts && node tests/transfer.test.ts && node tests/planning-statistics.test.ts",
     "test:browser": "node scripts/browser-check.mts && node scripts/navigation-check.mts && node scripts/status-check.mts && node scripts/gpa-check.mts && node scripts/card-interaction-check.mts && node scripts/slots-check.mts && node scripts/program-actions-check.mts && node scripts/relations-check.mts && node scripts/graph-check.mts && node scripts/move-check.mts && node scripts/drag-check.mts && node scripts/transfer-check.mts && node scripts/planning-statistics-check.mts && node scripts/prerender-check.mts",
-    "typecheck": "svelte-check --tsconfig ./tsconfig.json && tsc --noEmit -p worker/tsconfig.json"
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json && tsc --noEmit -p worker/tsconfig.json",
+    "lint": "eslint --flag unstable_native_nodejs_ts_config .",
+    "build:pages": "SEMESTER_BASE_PATH=/semester/ npm run build",
+    "test:pages": "node scripts/pages-check.mts"
   },
   "dependencies": {
     "svelte": "^5.60.2"
@@ -18,8 +21,12 @@
     "@playwright/test": "^1.66.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "eslint-plugin-svelte": "^3.24.1",
+    "globals": "^17.15.0",
     "svelte-check": "^4.8.0",
     "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
     "vite": "^8.4.2"
   },
   "engines": {

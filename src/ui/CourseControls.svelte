@@ -14,7 +14,7 @@
         disabled={controls.locked} title={controls.locked ? 'Transferred credits are Finished' : undefined}
         aria-label={`Study status for ${course.name}`} value={controls.current}
         onchange={(event) => selectCourse(course.id, event.currentTarget.value as StudyStatus, controls.semester)}>
-        {#each STUDY_STATUSES as status}<option value={status}>{statusName(status)}</option>{/each}
+        {#each STUDY_STATUSES as status (status)}<option value={status}>{statusName(status)}</option>{/each}
       </select>
       {#if controls.replaceable}
         <button class="replace-course" data-replace={course.id} aria-label={`Replace ${course.name}`} title="Replace optional course"

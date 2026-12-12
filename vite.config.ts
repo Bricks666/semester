@@ -7,11 +7,13 @@ const plannerFallback: Plugin = {
   configureServer(server) {
     installFallback(server);
     server.middlewares.use(async (request, response, next) => {
-      if (request.method !== 'GET' || !/^\/example\/?(?:\?|$)/.test(request.url || '')) return next();
+      const path = relativeRequestPath(request.url, server.config.base);
+      if (request.method !== 'GET' || !/^example\/?(?:\?|$)/.test(path)) return next();
       try {
         const { renderExampleDocument } = await server.ssrLoadModule('/scripts/prerender-entry.ts');
         const template = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-        const html = renderExampleDocument(template.replace('</head>', '<link rel="stylesheet" href="/src/style.css"></head>'));
+        const html = renderExampleDocument(template.replaceAll('%BASE_URL%', server.config.base)
+          .replace('</head>', `<link rel="stylesheet" href="${server.config.base}src/style.css"></head>`));
         response.setHeader('Content-Type', 'text/html; charset=utf-8');
         response.end(html);
       } catch (error) {
@@ -22,14 +24,20 @@ const plannerFallback: Plugin = {
   configurePreviewServer: installFallback,
 };
 
+function relativeRequestPath(url: string | undefined, base: string) {
+  return url?.startsWith(base) ? url.slice(base.length) : '';
+}
+
 function installFallback(server: ViteDevServer | PreviewServer) {
   server.middlewares.use((request, _response, next) => {
-    if (/^\/programs\/[^/?]+(?:\/[^/?]+)?\/?(?:\?|$)/.test(request.url || '' )) request.url = '/';
+    const path = relativeRequestPath(request.url, server.config.base);
+    if (/^programs\/[^/?]+(?:\/[^/?]+)?\/?(?:\?|$)/.test(path)) request.url = server.config.base;
     next();
   });
 }
 
 export default defineConfig({
+  base: process.env.SEMESTER_BASE_PATH ?? '/',
   plugins: [plannerFallback, svelte()],
   build: { cssCodeSplit: false },
 });

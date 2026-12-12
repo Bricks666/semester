@@ -12,9 +12,10 @@ export function resolveNavigation(input: NavigationInput, programs: Pick<SavedPr
   return {programId:program.id, tab, courseId, unavailable};
 }
 
-export function readNavigation(url: string, programs: Pick<SavedProgram,"id"|"raw">[], fallbackId?: string) {
+export function readNavigation(url: string, programs: Pick<SavedProgram,"id"|"raw">[], fallbackId?: string, base = '/') {
   const current = new URL(url), params = current.searchParams;
-  const path = current.pathname.match(/^\/programs\/([^/]+)(?:\/([^/]+))?\/?$/);
+  const relativePath = current.pathname.startsWith(base) ? current.pathname.slice(base.length) : '';
+  const path = (`/${relativePath}`).match(/^\/programs\/([^/]+)(?:\/([^/]+))?\/?$/);
   let programId = params.get('program') || '', tab = params.get('tab');
   if (path) {
     try { programId = decodeURIComponent(path[1]); } catch { programId = path[1]; }
@@ -23,10 +24,10 @@ export function readNavigation(url: string, programs: Pick<SavedProgram,"id"|"ra
   return resolveNavigation({programId, tab, courseId:params.get('course') || ''}, programs, fallbackId);
 }
 
-export function navigationUrl(url: string, state: {programId: string; tab: string; courseId?: string}) {
+export function navigationUrl(url: string, state: {programId: string; tab: string; courseId?: string}, base = '/') {
   const next = new URL(url);
   for (const key of ['program','tab','course']) next.searchParams.delete(key);
-  next.pathname = state.programId ? `/programs/${encodeURIComponent(state.programId)}/${state.tab}` : '/';
+  next.pathname = state.programId ? `${base}programs/${encodeURIComponent(state.programId)}/${state.tab}` : base;
   if (state.programId && state.tab === 'canvas' && state.courseId) next.searchParams.set('course',state.courseId);
   return next.pathname + next.search + next.hash;
 }

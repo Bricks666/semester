@@ -49,7 +49,7 @@
         <div class="course-graph-surface" style:width={`${graph.width}px`} style:height={`${graph.height}px`} style:transform={`scale(${scale})`}>
           <svg class="graph-connections" width={graph.width} height={graph.height} aria-hidden="true">
             <defs><marker id="graph-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7" fill="currentColor" /></marker></defs>
-            {#each graph.edges as edge}<path d={edge.d} marker-end="url(#graph-arrow)" class:graph-root-edge={edge.rootEdge}
+            {#each graph.edges as edge, index (index)}<path d={edge.d} marker-end="url(#graph-arrow)" class:graph-root-edge={edge.rootEdge}
               data-graph-source={edge.source} data-graph-target={edge.target} stroke-dasharray={edge.alternative ? '5 4' : undefined} />{/each}
           </svg>
           {#each graph.semesters as row (row.semester)}
@@ -57,11 +57,11 @@
               <div class="graph-semester-label"><span>{row.semester === 0 ? 'RECOGNIZED STUDY' : `YEAR ${Math.ceil(row.semester/2)}`}</span><h3>{semesterName(row.semester)}</h3></div>
             </div>
           {/each}
-          {#each graph.groups as block}
+          {#each graph.groups as block (`${block.group.id}:${block.semester}`)}
             <section class="graph-group" class:graph-choice-group={block.group.exclusive} aria-label={block.group.name}
               style:left={`${block.x}px`} style:top={`${block.y}px`} style:width={`${block.width}px`} style:height={`${block.height}px`}><h3>{block.group.name}</h3></section>
           {/each}
-          {#each graph.courses as item}
+          {#each graph.courses as item (`${item.course.id}:${item.semester}`)}
             <button class="graph-course status-{item.status}" class:graph-root={item.chosen} data-graph-course={item.course.id}
               aria-label={`Open details for ${item.course.name}`} style:left={`${item.x}px`} style:top={`${item.y}px`} style:width={`${item.width}px`} style:height={`${item.height}px`}
               onclick={() => followCourse(item.course.id, false)}>

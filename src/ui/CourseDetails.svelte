@@ -35,14 +35,14 @@
       </div>
       <div>
         <h4>Prerequisites</h4>
-        {#each view.prerequisites as clause}
-          <p>{clause.any ? 'One of: ' : ''}{#each clause.links as item, index}{index ? clause.any ? ' or ' : ' + ' : ''}
+        {#each view.prerequisites as clause, clauseIndex (clauseIndex)}
+          <p>{clause.any ? 'One of: ' : ''}{#each clause.links as item, index (index)}{index ? clause.any ? ' or ' : ' + ' : ''}
             <span class={item.met ? 'met' : 'unmet'}>
               {#if item.href}<a href={item.href} class="course-relation-link" data-course-link={item.id} title={item.name} onclick={(event) => link(event, item.id)}>{item.name}</a>{:else}{item.name}{/if}
             </span>
           {:else}{clause.text}{/each}</p>
         {:else}<p>No prerequisites. Start here.</p>{/each}
-        {#if view.status.reasons.length}<p class="blocking-reason">{#each view.status.reasons as reason, index}{#if index}<br />{/if}{reason}{/each}</p>
+        {#if view.status.reasons.length}<p class="blocking-reason">{#each view.status.reasons as reason, index (index)}{#if index}<br />{/if}{reason}{/each}</p>
         {:else}<p class="met">{view.summary}</p>{/if}
       </div>
       <section class="detail-dependents">

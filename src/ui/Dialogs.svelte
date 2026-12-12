@@ -32,7 +32,6 @@
     {#if choice.old}<p class="picker-note">Replacing {choice.old.name}. {choice.semester === 0 ? 'The transferred course is Finished.' : 'The new course starts as Selected.'}</p>{/if}
     <div class="picker-choices">
       {#each choice.candidates as course (course.id)}
-        <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
         <article class="picker-choice" ondblclick={(event) => {
           if (!course.restriction && event.target instanceof Element && !event.target.closest('button')) pick(course.id);
         }}>

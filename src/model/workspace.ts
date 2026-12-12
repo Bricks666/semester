@@ -8,6 +8,8 @@ import type { Catalog, GradeBand, MoveRequest, Plan, Program, SavedProgram, Scor
 
 import { parseTheme, resolveColorScheme, storageKey } from './theme.ts';
 
+import { siteBase, sitePath } from '../site.ts';
+
 const backupFormats = new Set([1, 2, 3, 4, 5].map(version => `semester-backup-v${version}`));
 export const errorMessage = (error: unknown) => error instanceof Error ? error.message : String(error);
 
@@ -46,7 +48,7 @@ function persist() {
 }
 
 function writeUrl(replace: boolean) {
-  const url = navigationUrl(location.href, { programId: activeId(), tab: tab(), courseId: focus() });
+  const url = navigationUrl(location.href, { programId: activeId(), tab: tab(), courseId: focus() }, siteBase);
   if (url !== location.pathname + location.search + location.hash) {
     history[replace ? 'replaceState' : 'pushState'](null, '', url);
   }
@@ -66,7 +68,7 @@ export function navigate(patch: NavigationPatch = {}, replace = false) {
 }
 
 export function restoreNavigation() {
-  applyNavigation(readNavigation(location.href, programs(), activeId()));
+  applyNavigation(readNavigation(location.href, programs(), activeId(), siteBase));
   writeUrl(true);
 }
 
@@ -123,7 +125,7 @@ export async function importPrograms(files: File[]) {
 
 export async function exploreSample() {
   try {
-    const response = await fetch('/example-program.json');
+    const response = await fetch(sitePath('example-program.json'));
     if (!response.ok) throw Error('Example is unavailable. Import a local JSON file.');
     addProgram(await response.json(), 'example-program.json');
   } catch (error) {

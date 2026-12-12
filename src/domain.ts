@@ -131,7 +131,7 @@ export function transitionCourse(model: Program, record: Partial<Plan>, id: stri
 }
 
 export function chooseOptional(model: Program,record: Partial<Plan>,groupId: string,index: number,newId: string | null){
- let plan=normalizePlan(model,record);const group=model.groups.find(g=>g.id===groupId);
+ const plan=normalizePlan(model,record);const group=model.groups.find(g=>g.id===groupId);
  if(!group||group.core)throw Error('Choose an optional course group.');
  const slots=plan.optionalSlots[groupId];
  if(!Number.isInteger(index)||index<0||index>=slots.length)throw Error('Unknown optional course slot.');

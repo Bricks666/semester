@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sitePath } from '../site.ts';
   import { onMount } from 'svelte';
   import {
     backup, deleteProgram, effectiveTheme, exploreSample, importPrograms, initialize,
@@ -57,7 +58,7 @@
     window.addEventListener('offline', setConnection);
     window.addEventListener('popstate', restore);
     if ('serviceWorker' in navigator && import.meta.env.PROD) {
-      navigator.serviceWorker.register('/sw.js').catch(() => notice.set('Offline setup failed. Reload while connected to try again.'));
+      navigator.serviceWorker.register(sitePath('sw.js')).catch(() => notice.set('Offline setup failed. Reload while connected to try again.'));
     }
     return () => {
       media.removeEventListener('change', setDeviceTheme);
@@ -76,8 +77,8 @@
 
 <div id="app">
   <aside class="sidebar">
-    <a class="brand" href="/" onclick={(event) => { event.preventDefault(); viewTab('overview'); }}>
-      <img class="brand-icon" src="/icon.svg" alt="" width="32" height="32" />
+    <a class="brand" href={sitePath('')} onclick={(event) => { event.preventDefault(); viewTab('overview'); }}>
+      <img class="brand-icon" src={sitePath('icon.svg')} alt="" width="32" height="32" />
       semester<span class="brand-dot">.</span>
     </a>
     <div class="workspace-label">YOUR WORKSPACE</div>
@@ -143,7 +144,7 @@
           <button class="primary" data-upload="" onclick={() => upload.click()}>＋ Import your program</button>
           <button id="sample" onclick={async () => { await exploreSample(); }}>Explore the example program ↗</button>
           <p class="small">JSON program files · Saved automatically · Works offline</p>
-          <a class="gpa-link" href="/example/">Preview the example plan</a>
+          <a class="gpa-link" href={sitePath('example/')}>Preview the example plan</a>
         </section>
       {/if}
       {#if model && plan}

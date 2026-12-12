@@ -21,12 +21,12 @@
   </div>
   <div class="planning-estimates">
     <section class="planning-estimate" aria-label="Estimated time remaining">
-      <span class="program-tag">TIME REMAINING</span><strong data-estimate="semesters">{view.estimate.remainingSemesters}<small>{' '}{view.estimate.remainingSemesters === 1 ? 'semester' : 'semesters'}</small></strong>
+      <span class="program-tag">TIME REMAINING</span><strong data-estimate="semesters">{view.estimate.remainingSemesters + ' '}<small>{view.estimate.remainingSemesters === 1 ? 'semester' : 'semesters'}</small></strong>
       <span class="estimate-secondary" data-estimate="years">{view.years} {view.estimate.remainingYears === 1 ? 'year' : 'years'} at 2 semesters per year</span>
       <p>{view.estimate.remainingSemesters ? `From semester ${view.estimate.firstSemester} through ${view.estimate.lastSemester}, including open optional slots.` : 'All scheduled courses and slots are finished.'}</p>
     </section>
     <section class="planning-estimate" aria-label="Estimated weekly in-class hours">
-      <span class="program-tag">REMAINING WEEKLY WORKLOAD</span><strong data-estimate="weekly-hours">{view.hours}<small>{' '}hours / week</small></strong>
+      <span class="program-tag">REMAINING WEEKLY WORKLOAD</span><strong data-estimate="weekly-hours">{view.hours + ' '}<small>hours / week</small></strong>
       <span class="estimate-secondary">Average across remaining semesters</span><p>30 credits = 20 in-class hours per week. Based on unfinished included courses{view.estimate.openSlots ? '; open slots add hours once filled' : ''}.</p>
     </section>
   </div>

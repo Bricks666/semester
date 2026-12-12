@@ -25,3 +25,6 @@ npm run dev
 ```
 
 Run `npm run build` to produce the static site in `dist/`. When deploying it, configure the host to serve `/index.html` for `/programs/*` so saved-program links open directly. The build includes a rule for hosts that support `_redirects`.
+
+
+The GitHub Actions workflow runs lint, unit tests, the production build, and Chromium checks. Successful runs on `main` publish the artifact through the GitHub Pages environment when the repository uses **GitHub Actions** as its Pages publishing source. Use `npm run build:pages` and `npm run test:pages` to verify the `/semester/` deployment locally.

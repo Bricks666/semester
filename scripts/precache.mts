@@ -7,7 +7,7 @@ const output = 'dist';
 const assets = readdirSync(output, { recursive: true, withFileTypes: true })
   .filter(entry => entry.isFile())
   .map(entry => join(entry.parentPath, entry.name).slice(output.length))
-  .filter(path => !['/sw.js', '/_redirects'].includes(path) && !/\.(map|br|gz)$/.test(path))
+  .filter(path => !['/sw.js', '/_redirects', '/404.html'].includes(path) && !/\.(map|br|gz)$/.test(path))
   .sort();
 const digest = createHash('sha256');
 for (const path of assets) digest.update(path).update(readFileSync(output + path));

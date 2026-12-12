@@ -2,6 +2,7 @@ import { derive, state } from '../model/reactivity.svelte.ts';
 import { layoutProgram } from '../layout.ts';
 import { navigationUrl } from '../navigation.ts';
 import * as model from '../model/workspace.ts';
+import { siteBase } from '../site.ts';
 import type { Tab } from '../model/types.ts';
 
 export const zoom = state(1);
@@ -39,7 +40,7 @@ export const shell = derive(() => {
 
 export const courseHref = (id: string) => navigationUrl(model.locationHref(), {
   programId: model.activeId(), tab: 'canvas', courseId: id,
-});
+}, siteBase);
 
 export function toggleLines() { showAllLines.set(value => !value); }
 export function inspectCourse(id: string, semester: number | null) {

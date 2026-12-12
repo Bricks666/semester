@@ -10,7 +10,7 @@ try{
  await page.addInitScript(({raw})=>{if(!localStorage.getItem('semester.workspace.v1'))localStorage.setItem('semester.workspace.v1',JSON.stringify({programs:[{id:'legacy',name:'Saved program',raw,selected:['7450','7485']}],activeId:'legacy',theme:'light'}));},{raw});
  await page.goto('http://localhost:4173/programs/legacy/canvas');
  await page.locator('.course').first().waitFor();
- let saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('semester.workspace.v1')).programs[0]);
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('semester.workspace.v1')).programs[0]);
  assert.equal(saved.selected.length,37);assert.equal(saved.statuses['7450'],'selected');assert.equal(saved.statuses['6103'],'selected');
  assert.equal(await page.locator('.course [data-select="6103"]').count(),0);
  await page.locator('.course [data-course-status="6103"]').selectOption('ongoing');
