@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Semester \u2014 Course planner",
   "short_name": "Semester",
-  "description": "Plan your degree offline, one semester at a time.",
+  "description": "Plan your degree offline. Map courses and prerequisites by semester, track credits and GPA, and save plans on your device.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
