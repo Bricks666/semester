@@ -36,7 +36,7 @@ The canvas fills the workspace. Its floating progress panel tracks unique degree
 
 ### Semester group blocks
 
-Each semester lays out its own group blocks side by side. The group's title, selected/required degree credits and selected semester credits appear inside its block, above horizontal rows of up to five course cards. Choice groups retain dashed outlines. Later semesters reuse the same horizontal space instead of reserving full-height columns for every group. Groups containing repeated courses keep a shared column so each appearance aligns vertically. Courses run horizontally and wrap after five cards per group; blocks and semester sections grow vertically to contain all rows. Groups remain side by side, with semester boundaries separating them; semester-chart navigation jumps to the calculated boundary. Prerequisite arrows leave the bottom center of each source course card, follow the block gutters, and enter the top center of the dependent card.
+Each semester lays out its own group blocks side by side. The group's title, selected/required degree credits and selected semester credits appear inside its block, above horizontal rows of up to five course cards. Choice groups retain dashed outlines. Later semesters reuse the same horizontal space instead of reserving full-height columns for every group. Groups containing repeated courses keep a shared column so each appearance aligns vertically. Courses run horizontally and wrap after five cards per group; blocks and semester sections grow vertically to contain all rows. Groups remain side by side, with semester boundaries separating them; semester-table navigation jumps to the calculated boundary. Prerequisite arrows leave the bottom center of each source course card, follow the block gutters, and enter the top center of the dependent card.
 
 Semester labels stay anchored to the left at a fixed readable width while the course canvas zooms. Their vertical boundaries track the scaled semester rows. Browser regression checks cover horizontal scrolling, zooming in/out, 40% and 160% zoom, and the gap between labels and course blocks.
 
@@ -50,9 +50,9 @@ Program IDs refer to imports stored in this browser. A URL does not contain the 
 
 Core groups require all available course credits: the sum of their course credits equals the group credit limit. Courses in these groups are automatically included and cannot be deselected. Other courses are optional and start unselected; credit limits and prerequisite conditions can lock them. Selecting an optional course adds it with Selected status.
 
-Every included course has one study status: **Selected**, **Ongoing**, or **Finished**. These states all satisfy planning prerequisites in earlier semesters. Change status directly on the card or in its details. Status changes do not change plan inclusion or consume extra credits. Repeated courses share one status and count once toward degree totals. Overview shows included credits, per-status credit totals and finished degree progress; canvas and Overview progress bars show separate Selected (purple), Ongoing (blue), and Finished (green) segments.
+Every included course occurrence has a study status: **Selected**, **Ongoing**, or **Finished**. These states all satisfy planning prerequisites in earlier semesters. Change status directly on the card or in its details. Status changes do not change plan inclusion or consume extra credits. Repeated occurrences can have independent statuses and count once toward degree totals. A course is Finished when every occurrence is Finished, Ongoing when no occurrence remains Selected but some are Ongoing, and Selected otherwise. Overview shows included credits, per-status credit totals and finished degree progress; canvas and Overview progress bars show separate Selected (purple), Ongoing (blue), and Finished (green) segments.
 
-Existing saved programs and old v1 backups are migrated automatically: core courses are added, optional selections are preserved, and included courses without a valid study status become Selected. New v4 backups retain selections, slot assignments, study statuses, scores, predictions and grading settings. Core prerequisites are protected when removing optional courses.
+Existing saved programs and old v1 backups are migrated automatically: core courses are added, optional selections are preserved, and included courses without a valid study status become Selected. New v5 backups retain selections, shared slot placements, occurrence statuses, scores, predictions, transfer credits, and grading settings. Core prerequisites are protected when removing optional courses.
 
 All statistical bars use the same status colors. Degree bars are proportional to required degree credits; the Overview uses one degree progress bar with per-status credits and course counts in the hover/focus details instead of repeating them in separate summary cards. Semester columns stack included credits by status and group requirement bars use each group credit limit. Unfilled space remains visible for the remaining requirement. Status totals also show course counts, and segment tooltips describe both credits and courses.
 
@@ -76,7 +76,7 @@ Open **Grade settings** from the GPA Planner to edit grade cutoffs and GPA point
 | FX — Did not pass | 41–50 | 0.00 |
 | F — Failed | 0–40 | 0.00 |
 
-Backups now use format v4 and retain actual scores, expected scores and per-program grade bands, as well as selections and statuses. Previous v1/v2/v3 backups remain supported.
+Backups now use format v5 and retain actual scores, expected scores and per-program grade bands, as well as selections and statuses. Previous v1/v2/v3/v4 backups remain supported.
 
 ## Optional course slots
 
@@ -106,3 +106,21 @@ Prerequisite names in course details are links that focus the referenced course 
 Only course details show an **Unlocks** heading and the linked list of dependent courses, without explanatory copy. Canvas course cards do not show this list. These links use the same navigation and optional-selection checks, and keep the course query parameter and browser history in sync.
 
 Open **View full graph** in a course’s details to explore all direct and indirect prerequisites and dependent courses. The popup preserves semester rows, course groups, and repeated-course alignment, highlights the chosen course, and includes unselected optional courses for context. Zoom, fit, or center the graph; click a course to open its details on the canvas. Viewing the graph does not change selections. Missing catalog references are listed explicitly.
+
+## Moving courses, slots, and transfer credits
+
+Use **Move to semester…** in course details, or **↕** in a group header. With a mouse, drag a course card, an empty optional slot, or a group header onto a destination row. Valid and blocked rows are highlighted, with an explanation near the pointer. Drag near an edge to scroll; Escape cancels.
+
+The **Transfer credits** row recognizes completed study without requiring prerequisites to be present or satisfied. Transferred occurrences become Finished and their status is locked. Moving an occurrence to a regular semester resets it to Selected and restores normal prerequisite ordering checks. Historical actual and expected scores are retained. Repeated courses move one occurrence at a time, with independent statuses; degree credits count the course once.
+
+Optional groups share one collection of slots, one credit limit, and one set of choices across every semester and the transfer area. Moving a selected optional course moves its slot. Moving a group moves that row’s slots, including empty slots. Other entrances of the group retain their slots and show the same shared total. Selecting a course in a transferred empty slot waives prerequisite checks and marks that occurrence Finished, while duplicate choices and credit limits remain enforced. A locked optional course can also transfer directly into an available slot. Blocks pack their remaining slots and courses without leaving gaps for moved items.
+
+After a move, empty semesters disappear and remaining semesters are renumbered. **Add semester** inserts an empty semester before, between, or after existing semesters. A deliberately inserted empty semester remains available until used. All changes save automatically and are included in backups; older backup formats remain supported.
+
+## Overview planning estimates
+
+The overview shows remaining semesters and years, assuming two semesters per year. The estimate runs from the first unfinished course occurrence or unfilled optional slot to the last, including empty semesters between them. Completed and transferred occurrences do not add remaining study time.
+
+Average remaining weekly in-class hours use **30 credits = 20 hours**, calculated from Selected and Ongoing course occurrences across that remaining semester range. Empty optional slots contribute hours only after a course is selected. Repeated courses contribute attendance workload in each unfinished semester; degree totals still count each course once.
+
+A semester table replaces the credit bar chart. It lists scheduled credits, estimated weekly in-class hours, and status labels, with shared status details on hover/focus and a link to each semester on the canvas. Transfer credits show no class hours. Scheduled semester hours include all included course occurrences in that semester, while the headline remaining-workload estimate excludes Finished occurrences.

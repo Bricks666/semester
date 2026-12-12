@@ -10,7 +10,7 @@ try{
  await page.getByRole('button',{name:'Explore the example program'}).click();
  await page.getByRole('heading',{name:'Computer Science',exact:true}).waitFor();
  assert.equal(await page.locator('.course').count(),0);
- assert.equal(await page.locator('.semester-bar').count(),8);
+ assert.equal(await page.locator('[data-schedule-semester]').count(),8);
  assert.equal(await page.locator('.requirement').count(),9);
  await page.screenshot({path:'/tmp/semester-overview.png',fullPage:true});
  await page.getByRole('button',{name:'Continue planning'}).click();
@@ -74,7 +74,7 @@ try{
 
  await page.getByRole('button',{name:'Reset view',exact:true}).click();assert.equal(await page.locator('#zoom-level').innerText(),'100%');
  assert.deepEqual(await page.locator('.planner-scroll').evaluate(el=>({x:el.scrollLeft,y:el.scrollTop})),{x:0,y:0});
- await overview();await page.getByRole('button',{name:'Plan semester 5,',exact:false}).click();
+ await overview();await page.getByRole('button',{name:'Open Semester 5 on canvas.',exact:false}).click();
  const actualJump=await page.locator('.planner-scroll').evaluate(el=>el.scrollTop);
  const rowTop=await page.locator('[data-semester-row="5"]').evaluate(el=>el.offsetTop);assert.equal(actualJump,rowTop);
  await page.getByRole('button',{name:'Reset view',exact:true}).click();
@@ -84,7 +84,7 @@ try{
  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');await canvas();assert.equal(await page.locator('.course.selected').count(),38);
  const python=await page.locator('[data-card="10780"]').evaluateAll(nodes=>nodes.map(n=>n.offsetLeft+n.parentElement.offsetLeft));assert.equal(python[0],python[1]);
  assert.ok(await page.locator('svg.connections > path').count()>20);
- await page.locator('[data-focus="6104"]').click();assert.ok(await page.locator('svg.connections > path.highlighted').count()>0);
+ await page.locator('[data-focus="6104"]').click();await page.locator('#details:not([hidden])').waitFor();assert.ok(await page.locator('svg.connections > path.highlighted').count()>0);
  await page.getByRole('button',{name:'Show all connections',exact:true}).click();assert.equal(await page.locator('#lines').getAttribute('aria-pressed'),'false');assert.ok(await page.locator('svg.connections > path').count()<20);
  await page.locator('#theme').selectOption('light');
  await page.screenshot({path:'/tmp/semester-canvas.png',fullPage:true});
@@ -95,7 +95,7 @@ try{
  await context.setOffline(false);
  await page.setViewportSize({width:390,height:844});
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
- await page.locator('[data-focus="6103"]').click();
+ await page.locator('[data-focus="6103"]').click();await page.locator('#details:not([hidden])').waitFor();
  const sheet=await page.locator('#details').boundingBox();assert.ok(sheet.y>300&&sheet.x>=0&&sheet.x+sheet.width<=390);
  await page.screenshot({path:'/tmp/semester-canvas-mobile.png',fullPage:true});
  await page.getByRole('button',{name:'Close course details'}).click();

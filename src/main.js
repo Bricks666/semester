@@ -1,7 +1,12 @@
+import {openSemesterDialog} from './semester-dialog.js';
+import {bindCanvasDrag} from './canvas-drag.js';
+import {openMoveDialog} from './move-dialog.js';
+import {moveSchedule,insertSemester} from './scheduling.js';
+import {occurrenceStatus,semesterName} from './occurrences.js';
 import {openCourseGraph} from './course-graph.js';
 import {bindStatistics,dismissStatistics} from './statistics-tooltip.js';
 import {atom,computed} from '@reatom/core';
-import {parseProgram,credits,blockers,normalizePlan,transitionCourse,chooseOptional} from './domain.js';
+import {parseProgram,credits,blockers,normalizePlan,transitionCourse,transitionOccurrence,chooseOptional} from './domain.js';
 import './style.css';
 import {navigation,overview,canvas,courseControls,programHeader} from './views.js';
 import {layoutProgram,SEMESTER_AXIS_WIDTH} from './layout.js';
@@ -11,11 +16,12 @@ import {dependentCourses} from './relations.js';
 import {readNavigation,resolveNavigation,navigationUrl} from './navigation.js';
 const key='semester.workspace.v1';
 let saved={}, initialError='',migrationNeeded=false;
-try{saved=JSON.parse(localStorage.getItem(key)||'{}');if(!Array.isArray(saved.programs))saved={};for(const p of saved.programs||[]) {const m=parseProgram(p.raw);if(!Array.isArray(p.selected))throw Error('Invalid saved selections.');const plan=normalizePlan(m,p);if(JSON.stringify({selected:p.selected,statuses:p.statuses,scores:p.scores,expectedScores:p.expectedScores,gradingBands:p.gradingBands,optionalSlots:p.optionalSlots})!==JSON.stringify(plan))migrationNeeded=true;Object.assign(p,plan);}}catch{initialError='Saved workspace could not be read. Import a program to start again.';saved={};}
+try{saved=JSON.parse(localStorage.getItem(key)||'{}');if(!Array.isArray(saved.programs))saved={};for(const p of saved.programs||[]) {const m=parseProgram(p.raw,p);if(!Array.isArray(p.selected))throw Error('Invalid saved selections.');const plan=normalizePlan(m,p);if(JSON.stringify({selected:p.selected,statuses:p.statuses,scores:p.scores,expectedScores:p.expectedScores,gradingBands:p.gradingBands,optionalSlots:p.optionalSlots,occurrenceStatuses:p.occurrenceStatuses})!==JSON.stringify(plan))migrationNeeded=true;Object.assign(p,plan);}}catch{initialError='Saved workspace could not be read. Import a program to start again.';saved={};}
 const programs=atom(saved.programs||[],'programs');
 const activeId=atom(saved.activeId||saved.programs?.[0]?.id||'','activeId');
 const theme=atom(saved.theme||'system','theme');
 const focus=atom('','focusedCourse');
+let focusedSemester=null;
 const view=atom('overview','workspaceView');
 const zoom=atom(1,'canvasZoom');
 const canvasPositions=new Map();
@@ -25,7 +31,7 @@ function switchView(next){navigate({tab:next,courseId:next==='canvas'?focus():''
 
 const notice=atom(initialError,'notice');
 const active=computed(()=>programs().find(p=>p.id===activeId()),'activeProgram');
-const model=computed(()=>active()?parseProgram(active().raw):null,'programModel');
+const model=computed(()=>active()?parseProgram(active().raw,active()):null,'programModel');
 let allLines=true;
 let courseClickTimer;
 function writeNavigation(replace=false){
@@ -56,10 +62,11 @@ function applyTheme(){document.documentElement.dataset.theme=theme()==='system'?
 media.addEventListener('change',applyTheme);
 function render(){
  clearTimeout(courseClickTimer);
+ document.querySelector('#planner')?._disposeDrag?.();
  dismissStatistics();
- document.querySelector('#grade-dialog')?.close();document.querySelector('#course-picker')?.close();document.querySelector('#rename-dialog')?.close();document.querySelector('#course-graph-dialog')?.close();
+ document.querySelector('#grade-dialog')?.close();document.querySelector('#course-picker')?.close();document.querySelector('#rename-dialog')?.close();document.querySelector('#course-graph-dialog')?.close();document.querySelector('#move-dialog')?.close();document.querySelector('#semester-dialog')?.close();
  applyTheme(); document.body.classList.toggle('canvas-mode',view()==='canvas'&&!!active()); const p=active(), m=model();
- document.querySelector('#app').innerHTML=`<aside class="sidebar"><a class="brand" href="#"><span class="brand-icon">▥</span> semester<span class="brand-dot">.</span></a><div class="workspace-label">YOUR WORKSPACE</div><div class="program-list">${programs().map(pr=>`<div class="program-row ${pr.id===activeId()?'current':''}"><button class="program ${pr.id===activeId()?'current':''}" data-program="${esc(pr.id)}"><span>▤</span><span>${esc(pr.name)}</span></button>${pr.id===activeId()?`<button class="program-actions-trigger" popovertarget="program-actions" aria-label="Actions for saved program ${esc(pr.name)}" title="Actions for ${esc(pr.name)}">⋯</button>`:''}</div>`).join('')||'<p class="muted">Your programs will appear here.</p>'}</div><button class="import sidebar-import" data-upload>＋ Import a program</button><div class="sidebar-bottom"><div class="local-note"><span class="status-dot"></span> Local by design<p>Your plans stay on your device.<br>No account. No distractions.</p></div><label class="theme-label">Appearance<select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div></aside>
+ document.querySelector('#app').innerHTML=`<aside class="sidebar"><a class="brand" href="#"><img class="brand-icon" src="/icon.svg" alt="" width="32" height="32"> semester<span class="brand-dot">.</span></a><div class="workspace-label">YOUR WORKSPACE</div><div class="program-list">${programs().map(pr=>`<div class="program-row ${pr.id===activeId()?'current':''}"><button class="program ${pr.id===activeId()?'current':''}" data-program="${esc(pr.id)}"><span>▤</span><span>${esc(pr.name)}</span></button>${pr.id===activeId()?`<button class="program-actions-trigger" popovertarget="program-actions" aria-label="Actions for saved program ${esc(pr.name)}" title="Actions for ${esc(pr.name)}">⋯</button>`:''}</div>`).join('')||'<p class="muted">Your programs will appear here.</p>'}</div><button class="import sidebar-import" data-upload>＋ Import a program</button><div class="sidebar-bottom"><div class="local-note"><span class="status-dot"></span> Local by design<p>Your plans stay on your device.<br>No account. No distractions.</p></div><label class="theme-label">Appearance<select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div></aside>
  <main><header class="topbar">${m?programHeader(m,p)+navigation(view()):'<span class="workspace-welcome">Your workspace</span>'}<span class="offline"><span class="status-dot"></span>${navigator.onLine?'Ready for offline planning':'Working offline'}</span></header><section class="content">
  ${m?(view()==='overview'?overview(m,p):view()==='gpa'?planner(m,p):canvas(m,p,allLines,zoom())):`<section class="empty"><div class="empty-icon">▦</div><span class="program-tag">MAKE ROOM FOR WHAT'S NEXT</span><h2>A clear path starts here.</h2><p>Bring your university program into one connected view.<br>Plan semesters, explore prerequisites, and make every credit count.</p><button class="primary" data-upload>＋ Import your program</button><button id="sample">Explore the example program ↗</button><p class="small">JSON program files · Saved automatically · Works offline</p></section>`}
  <footer><span>Made for the bigger picture.</span><span id="notice" role="status">${esc(notice()||'Your workspace is saved on this device')}</span></footer></section></main><input id="upload" type="file" accept=".json,application/json" multiple hidden>${p?`<div id="program-actions" class="saved-program-actions" popover="auto" aria-label="Saved program actions"><span class="program-tag">SAVED PROGRAM</span><h3>${esc(p.name)}</h3><button id="rename">Rename saved program</button><button id="export">Export backup</button><button id="delete" class="danger">Delete saved program</button></div>`:''}`;
@@ -73,25 +80,26 @@ function courseLink(id,name,className=''){
 }
 function drawGrid(m,p){
  const planner=document.querySelector('#planner');
- const layout=layoutProgram(m,p);
+ const layout=layoutProgram(m,p,{showTransfer:true});
  planner.dataset.width=layout.width;planner.dataset.height=layout.height;
  planner.style.width=`${layout.width}px`;planner.style.height=`${layout.height}px`;
  const cardHtml=({course:c,semester,block,x,y})=>{
-  const chosen=p.selected.includes(c.id),reasons=blockers(m,c,p.selected);
-  return `<article class="course ${chosen?`selected status-${p.statuses[c.id]}`:''} ${reasons.length?'blocked':''} ${focus()===c.id?'focused':''}" style="left:${x-block.x}px;top:${y-block.y}px" data-card="${esc(c.id)}" data-semester="${semester}"><button class="card-detail" data-focus="${esc(c.id)}" aria-label="Details for ${esc(c.name)}"><span class="course-code">${esc(c.code)}</span><span class="course-kind">${c.core?'Core':'Optional'}</span><h4>${esc(c.name)}</h4>${p.statuses[c.id]==='finished'?`<span class="course-score" data-score-display="${esc(c.id)}">${p.scores[c.id]===undefined?'Score not entered':`Score ${p.scores[c.id]} / 100 · ${scoreGrade(p.scores[c.id],p.gradingBands).code}`}</span>`:''}${c.semesters.length>1?`<span class="repeat">Semesters ${c.semesters.join(' + ')}</span>`:''}</button>${courseControls(m,p,c)}</article>`;
+  const chosen=p.selected.includes(c.id),reasons=blockers(m,c,p.selected),status=occurrenceStatus(p,c,semester);
+  return `<article class="course ${chosen?`selected status-${status}`:''} ${reasons.length?'blocked':''} ${focus()===c.id?'focused':''}" style="left:${x-block.x}px;top:${y-block.y}px" data-card="${esc(c.id)}" data-semester="${semester}"><button class="card-detail" data-focus="${esc(c.id)}" aria-label="Details for ${esc(c.name)}"><span class="course-code">${esc(c.code)}</span><span class="course-kind">${c.core?'Core':'Optional'}</span><h4>${esc(c.name)}</h4>${status==='finished'?`<span class="course-score" data-score-display="${esc(c.id)}">${p.scores[c.id]===undefined?'Score not entered':`Score ${p.scores[c.id]} / 100 · ${scoreGrade(p.scores[c.id],p.gradingBands).code}`}</span>`:''}${c.semesters.length>1?`<span class="repeat">${c.semesters.map(semesterName).join(' + ')}</span>`:''}</button>${courseControls(m,p,c,'card',semester)}</article>`;
  };
  planner.innerHTML=`<svg class="connections" width="${layout.width}" height="${layout.height}" aria-hidden="true"><defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7" fill="currentColor"/></marker></defs></svg>`+
  layout.semesters.map(row=>`<div class="semester-row" data-semester-row="${row.semester}" style="top:${row.y}px;width:${layout.width}px;height:${row.height}px"></div>`).join('')+
  layout.blocks.map(block=>{
   const g=block.group,groupCredits=credits(m,p.selected,c=>c.groupId===g.id),semesterCredits=block.courses.filter(c=>p.selected.includes(c.id)).reduce((n,c)=>n+c.credits,0);
   const titleId=`group-${g.id}-semester-${block.semester}`;
-  return `<section class="semester-group ${g.exclusive?'choice-group':''}" data-group="${esc(g.id)}" data-group-semester="${block.semester}" aria-labelledby="${esc(titleId)}" style="left:${block.x}px;top:${block.y}px;width:${block.width}px;height:${block.height}px"><header class="block-header"><h3 id="${esc(titleId)}">${esc(g.name)}</h3><p class="block-total">${groupCredits} / ${g.limit} credits${g.exclusive?' · Choice group':''}</p><p class="block-attendance">${g.core?'':`${p.optionalSlots[g.id].filter(Boolean).length} / ${p.optionalSlots[g.id].length} slots filled · `}${semesterCredits} credits this semester</p></header>${layout.occurrences.filter(o=>o.block===block).map(cardHtml).join('')}${layout.emptySlots.filter(o=>o.block===block).map(o=>`<button class="optional-slot" style="left:${o.x-block.x}px;top:${o.y-block.y}px" data-slot-group="${esc(g.id)}" data-slot-index="${o.slotIndex}" data-slot-semester="${o.semester}" aria-label="Choose course for ${esc(g.name)} slot ${o.slotIndex+1}" ${o.assignedCourse&&p.statuses[o.assignedCourse.id]==='finished'?'disabled':''}><span class="slot-plus">＋</span><strong>${o.assignedCourse?'Change course':'Choose course'}</strong><small>${o.assignedCourse?`Assigned in semester ${o.assignedCourse.semesters.join(', ')}`:`Slot ${o.slotIndex+1} of ${p.optionalSlots[g.id].length}`}</small></button>`).join('')}</section>`;
- }).join('');
+  const slotCount=g.core?0:layout.emptySlots.filter(o=>o.block===block).length+block.courses.length;
+  return `<section class="semester-group ${g.exclusive?'choice-group':''}" data-group="${esc(g.id)}" data-group-semester="${block.semester}" aria-labelledby="${esc(titleId)}" style="left:${block.x}px;top:${block.y}px;width:${block.width}px;height:${block.height}px"><header class="block-header"><button class="move-group" data-move-group="${esc(g.id)}" data-move-from="${block.semester}" aria-label="Move ${esc(g.name)} block from ${semesterName(block.semester)}" title="Drag to another semester or click to move"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></svg></button><h3 id="${esc(titleId)}">${esc(g.name)}</h3><p class="block-total">${groupCredits} / ${g.limit} credits${g.exclusive?' · Choice group':''}</p><p class="block-attendance">${g.core?'':`${block.courses.length} / ${slotCount} slots filled · `}${semesterCredits} credits ${block.semester===0?'transferred':'this semester'}</p></header>${layout.occurrences.filter(o=>o.block===block).map(cardHtml).join('')}${layout.emptySlots.filter(o=>o.block===block).map(o=>`<button class="optional-slot" style="left:${o.x-block.x}px;top:${o.y-block.y}px" data-slot-group="${esc(g.id)}" data-slot-index="${o.slotIndex}" data-slot-semester="${o.semester}" aria-label="Choose course for ${esc(g.name)} slot ${o.slotIndex+1}" ><span class="slot-plus">＋</span><strong>Choose course</strong><small>${o.assignedCourse?`Assigned in semester ${o.assignedCourse.semesters.join(', ')}`:`Slot ${o.slotIndex+1} of ${p.optionalSlots[g.id].length}`}</small></button>`).join('')}</section>`;
+ }).join('')+(!layout.semesters.find(row=>row.semester===0).blocks.length?'<p class="transfer-empty">Transfer credits · Drag courses or group slots here. Prerequisites are waived.</p>':'');
  planner.parentElement.querySelector('.semester-axis')?.remove();
  const axis=document.createElement('div');axis.className='semester-axis';
  axis.innerHTML=layout.semesters.map(row=>{
   const sum=m.courses.filter(c=>c.semesters.includes(row.semester)&&p.selected.includes(c.id)).reduce((n,c)=>n+c.credits,0);
-  return `<div class="semester-label" data-row-y="${row.y}" data-row-height="${row.height}"><span>YEAR ${Math.ceil(row.semester/2)}</span><h4>Semester ${String(row.semester).padStart(2,'0')}</h4><p>${sum} credits included</p></div>`;
+  return `<div class="semester-label" data-row-y="${row.y}" data-row-height="${row.height}"><span>${row.semester===0?'RECOGNIZED STUDY':`YEAR ${Math.ceil(row.semester/2)}`}</span><h4>${row.semester===0?'Transfer credits':`Semester ${String(row.semester).padStart(2,'0')}`}</h4><p>${sum} credits included</p></div>`;
  }).join('');planner.parentElement.append(axis);
  applyZoom();
  drawConnections(layout);
@@ -122,8 +130,8 @@ function drawConnections(layout){
 function drawDetails(m,p){
  const c=m.courses.find(c=>c.id===focus()),el=document.querySelector('#details');el.hidden=!c;
  if(!c){el.innerHTML='';return;}
- const reasons=blockers(m,c,p.selected);
- el.innerHTML=`<button id="close-details" class="close-details" aria-label="Close course details">×</button><div class="detail-panel"><div><span class="program-tag">${c.core?'CORE':'OPTIONAL'} COURSE · ${esc(c.code)}</span><h3>${esc(c.name)}</h3><p>${c.credits} credits · Semester ${c.semesters.join(', ')} · ${esc(m.groups.find(g=>g.id===c.groupId).name)}</p>${c.core?'<p class="core-note">Always included in your program.</p>':''}${courseControls(m,p,c,'details')}${scoreEditor(c,p)}<button class="view-course-graph" data-open-course-graph="${esc(c.id)}">View full graph ↗</button></div><div><h4>Prerequisites</h4>${c.clauses.length?c.clauses.map(cl=>`<p>${cl.any?'One of: ':''}${cl.ids.map(id=>`<span class="${p.selected.includes(id)?'met':'unmet'}">${m.courses.some(c=>c.id===id)?courseLink(id,m.courses.find(c=>c.id===id).name):esc(`Unavailable course #${id}`)}</span>`).join(cl.any?' or ':' + ')||esc(cl.text)}</p>`).join(''):'<p>No prerequisites. Start here.</p>'}${reasons.length?`<p class="blocking-reason">${reasons.map(esc).join('<br>')}</p>`:`<p class="met">${p.selected.includes(c.id)?`Study status: ${esc(p.statuses[c.id])}`:'Available to select'}</p>`}</div><section class="detail-dependents"><h4>Unlocks</h4>${dependentCourses(m,c.id).length?`<ul>${dependentCourses(m,c.id).map(dependent=>`<li>${courseLink(dependent.id,dependent.name)}</li>`).join('')}</ul>`:'<p>None</p>'}</section></div>`;
+ const reasons=blockers(m,c,p.selected),semester=c.semesters.includes(focusedSemester)?focusedSemester:c.semesters[0];
+ el.innerHTML=`<button id="close-details" class="close-details" aria-label="Close course details">×</button><div class="detail-panel"><div><span class="program-tag">${c.core?'CORE':'OPTIONAL'} COURSE · ${esc(c.code)}</span><h3>${esc(c.name)}</h3><p>${c.credits} credits · ${c.semesters.map(semesterName).join(', ')} · ${esc(m.groups.find(g=>g.id===c.groupId).name)}</p>${c.core?'<p class="core-note">Always included in your program.</p>':''}${c.semesters.length>1?`<label class="detail-occurrence">Occurrence<select data-detail-occurrence aria-label="Course occurrence">${c.semesters.map(s=>`<option value="${s}" ${s===semester?'selected':''}>${semesterName(s)}</option>`).join('')}</select></label>`:''}${semester===0?'<p class="core-note">Recognized credits · Prerequisites waived · Finished status is locked.</p>':''}${courseControls(m,p,c,'details',semester)}${scoreEditor(c,p)}<button class="move-course" data-move-course="${esc(c.id)}" data-move-from="${semester}">Move to semester…</button><button class="view-course-graph" data-open-course-graph="${esc(c.id)}">View full graph ↗</button></div><div><h4>Prerequisites</h4>${c.clauses.length?c.clauses.map(cl=>`<p>${cl.any?'One of: ':''}${cl.ids.map(id=>`<span class="${p.selected.includes(id)?'met':'unmet'}">${m.courses.some(c=>c.id===id)?courseLink(id,m.courses.find(c=>c.id===id).name):esc(`Unavailable course #${id}`)}</span>`).join(cl.any?' or ':' + ')||esc(cl.text)}</p>`).join(''):'<p>No prerequisites. Start here.</p>'}${reasons.length?`<p class="blocking-reason">${reasons.map(esc).join('<br>')}</p>`:`<p class="met">${p.selected.includes(c.id)?`Study status: ${esc(p.statuses[c.id])}`:'Available to select'}</p>`}</div><section class="detail-dependents"><h4>Unlocks</h4>${dependentCourses(m,c.id).length?`<ul>${dependentCourses(m,c.id).map(dependent=>`<li>${courseLink(dependent.id,dependent.name)}</li>`).join('')}</ul>`:'<p>None</p>'}</section></div>`;
  el.querySelector('#close-details').onclick=()=>navigate({courseId:''});
 }
 function bind(){
@@ -138,11 +146,11 @@ function bind(){
  document.querySelectorAll('[data-upload]').forEach(b=>b.onclick=()=>document.querySelector('#upload').click());
  document.querySelectorAll('[data-program]').forEach(b=>b.onclick=()=>{navigate({programId:b.dataset.program,tab:'overview',courseId:''});persist();});
  document.querySelector('#theme').onchange=e=>{theme.set(e.target.value);persist();applyTheme();};
- document.querySelector('#upload').onchange=async e=>{for(const f of e.target.files)try{const raw=JSON.parse(await f.text());if(['semester-backup-v1','semester-backup-v2','semester-backup-v3','semester-backup-v4'].includes(raw.format)){add(raw.raw,f.name);updatePlan(normalizePlan(model(),raw));}else add(raw,f.name);}catch(error){notice.set(`${f.name}: ${error.message}`);}render();};
+ document.querySelector('#upload').onchange=async e=>{for(const f of e.target.files)try{const raw=JSON.parse(await f.text());if(['semester-backup-v1','semester-backup-v2','semester-backup-v3','semester-backup-v4','semester-backup-v5'].includes(raw.format)){add(raw.raw,f.name);updatePlan(normalizePlan(parseProgram(active().raw,raw),raw));}else add(raw,f.name);}catch(error){notice.set(`${f.name}: ${error.message}`);}render();};
  const sample=document.querySelector('#sample');if(sample)sample.onclick=async()=>{try{const r=await fetch('/example-program.json');if(!r.ok)throw Error('Example is unavailable. Import a local JSON file.');add(await r.json(),'example-program.json');}catch(e){notice.set(e.message);}render();};
  const rename=document.querySelector('#rename');if(rename)rename.onclick=openRenameProgram;
  const del=document.querySelector('#delete');if(del)del.onclick=()=>{document.querySelector('#program-actions')?.hidePopover();if(confirm(`Delete “${active().name}” and its saved selections?`)){programs.set(ps=>ps.filter(p=>p.id!==activeId()));activeId.set(programs()[0]?.id||'');focus.set('');view.set('overview');zoom.set(canvasPositions.get(activeId())?.zoom||1);persist();writeNavigation(true);render();}};
- const exp=document.querySelector('#export');if(exp)exp.onclick=()=>{document.querySelector('#program-actions')?.hidePopover();const p=active();const url=URL.createObjectURL(new Blob([JSON.stringify({format:'semester-backup-v4',raw:p.raw,selected:p.selected,statuses:p.statuses,scores:p.scores,expectedScores:p.expectedScores,gradingBands:p.gradingBands,optionalSlots:p.optionalSlots},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=p.name.replace(/\.json$/i,'')+'-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ const exp=document.querySelector('#export');if(exp)exp.onclick=()=>{document.querySelector('#program-actions')?.hidePopover();const p=active();const url=URL.createObjectURL(new Blob([JSON.stringify({format:'semester-backup-v5',raw:p.raw,selected:p.selected,statuses:p.statuses,scores:p.scores,expectedScores:p.expectedScores,gradingBands:p.gradingBands,optionalSlots:p.optionalSlots,occurrenceStatuses:p.occurrenceStatuses},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=p.name.replace(/\.json$/i,'')+'-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  const lines=document.querySelector('#lines');if(lines)lines.onclick=()=>{allLines=!allLines;lines.setAttribute('aria-pressed',String(allLines));refreshGrid();};
  bindCards();bindAcademic();bindStatistics();
 }
@@ -168,17 +176,24 @@ function changeZoom(delta){
  zoom.set(next);applyZoom();box.scrollLeft=originX+x*next-box.clientWidth/2;box.scrollTop=originY+y*next-box.clientHeight/2;rememberCanvas();
 }
 function refreshGrid(){const box=document.querySelector('.planner-scroll');const x=box.scrollLeft,y=box.scrollTop;drawGrid(model(),active());drawDetails(model(),active());bindCards();bindAcademic();bindStatistics();box.scrollLeft=x;box.scrollTop=y;document.querySelector('#notice').textContent=notice();}
-function changeCourse(id,status){
+function changeCourse(id,status,semester){
  try{
-  const p=active(),m=model(),c=m.courses.find(c=>c.id===id),next=status==='unselected'&&!c.core?chooseOptional(m,p,c.groupId,p.optionalSlots[c.groupId].indexOf(id),null):transitionCourse(m,p,id,status);
+  const p=active(),m=model(),c=m.courses.find(c=>c.id===id);let next;
+  if(!c.core&&!p.selected.includes(id)){
+   const group=m.groups.find(g=>g.id===c.groupId),target=Number.isInteger(semester)?semester:c.semesters.includes(focusedSemester)?focusedSemester:c.semesters[0];
+   const index=p.optionalSlots[c.groupId].findIndex((assigned,i)=>!assigned&&group.slotSemesters[i].includes(target));
+   if(index<0)throw Error('No empty slot is available at this location.');
+   next=chooseOptional(m,p,c.groupId,index,id);
+  }else next=status==='unselected'&&!c.core?chooseOptional(m,p,c.groupId,p.optionalSlots[c.groupId].indexOf(id),null):Number.isInteger(semester)?transitionOccurrence(m,p,id,semester,status):transitionCourse(m,p,id,status);
   const removed=p.selected.filter(x=>!next.selected.includes(x)&&x!==id);
   if(removed.length&&!confirm(`Removing this course also removes ${removed.map(id=>m.courses.find(c=>c.id===id).name).join(', ')}. Continue?`))return;
   updatePlan(next);navigate({courseId:next.selected.includes(id)?id:''});
  }catch(error){notice.set(error.message);navigate({courseId:id});}
 }
-function openCourseDetails(id){
+function openCourseDetails(id,semester){
+ focusedSemester=Number.isInteger(semester)?semester:null;
  focus.set(id);writeNavigation();
- drawDetails(model(),active());drawConnections(layoutProgram(model(),active()));
+ drawDetails(model(),active());drawConnections(layoutProgram(model(),active(),{showTransfer:true}));
  document.querySelectorAll('[data-card]').forEach(card=>card.classList.toggle('focused',card.dataset.card===id));
  bindCards();bindAcademic();
 }
@@ -208,34 +223,50 @@ function jumpToCourse(id){
  }
  navigate({tab:'canvas',courseId:id});revealLinkedCourse(id);
 }
+function applySemesterMove(request){
+ const result=moveSchedule(active().raw,active(),request),{mapping,destination,...plan}=result;rememberCanvas();
+ focusedSemester=destination;updatePlan(plan);render();
+ const box=document.querySelector('.planner-scroll'),row=document.querySelector(`[data-semester-row="${destination}"]`);
+ if(box&&row){box.scrollTop=parseFloat(row.style.top)*zoom();rememberCanvas();}
+}
 function bindCards(){
+ const addSemester=document.querySelector('#open-add-semester');if(addSemester)addSemester.onclick=()=>openSemesterDialog(model(),{opener:addSemester,onInsert:before=>{rememberCanvas();updatePlan(insertSemester(active().raw,active(),before));render();}});
+ const occurrence=document.querySelector('[data-detail-occurrence]');if(occurrence)occurrence.onchange=()=>{focusedSemester=Number(occurrence.value);drawDetails(model(),active());bindCards();bindAcademic();};
+ bindCanvasDrag({model,onMove:applySemesterMove,onStart:()=>{clearTimeout(courseClickTimer);dismissStatistics();},onError:message=>{notice.set(message);document.querySelector('#notice').textContent=message;}});
+ document.querySelectorAll('[data-move-course],[data-move-group]').forEach(button=>button.onclick=()=>{
+  clearTimeout(courseClickTimer);dismissStatistics();
+  openMoveDialog(model(),{courseId:button.dataset.moveCourse,groupId:button.dataset.moveGroup,from:button.dataset.moveFrom===undefined?undefined:Number(button.dataset.moveFrom),opener:button,onMove:request=>{
+   applySemesterMove(request);
+  }});
+ });
  document.querySelectorAll('[data-open-course-graph]').forEach(button=>button.onclick=()=>{dismissStatistics();clearTimeout(courseClickTimer);openCourseGraph(model(),active(),button.dataset.openCourseGraph,{opener:button,onOpenCourse:id=>{navigate({tab:'canvas',courseId:id});revealLinkedCourse(id);}});});
  document.querySelectorAll('[data-course-link]').forEach(link=>link.onclick=event=>{if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();event.stopPropagation();jumpToCourse(link.dataset.courseLink);});
  document.querySelectorAll('[data-focus]').forEach(button=>button.onclick=event=>{
   clearTimeout(courseClickTimer);
-  const course=model().courses.find(c=>c.id===button.dataset.focus),replaceable=!course.core&&active().statuses[course.id]!=='finished';
+  const course=model().courses.find(c=>c.id===button.dataset.focus);
   // Keep the first click from opening an overlay over the second click's target.
-  if(!replaceable||event.detail===0)openCourseDetails(course.id);
-  else if(event.detail===1)courseClickTimer=setTimeout(()=>openCourseDetails(course.id),500);
+  if(event.detail===0)openCourseDetails(course.id,Number(button.closest('[data-semester]')?.dataset.semester));
+  else if(event.detail===1){focus.set(course.id);writeNavigation();drawConnections(layoutProgram(model(),active(),{showTransfer:true}));courseClickTimer=setTimeout(()=>openCourseDetails(course.id,Number(button.closest('[data-semester]')?.dataset.semester)),500);}
  });
  document.querySelectorAll('[data-card]').forEach(card=>card.ondblclick=event=>{
   if(event.target.closest('a,select,input,[data-select],[data-replace]'))return;
   event.preventDefault();clearTimeout(courseClickTimer);
   const p=active(),course=model().courses.find(c=>c.id===card.dataset.card);
-  if(!course.core&&p.selected.includes(course.id)&&p.statuses[course.id]!=='finished')openCoursePicker(course.groupId,p.optionalSlots[course.groupId].indexOf(course.id),Number(card.dataset.semester),card.querySelector('[data-focus]'));
+  if(!course.core&&p.selected.includes(course.id)&&!course.semesters.some(s=>occurrenceStatus(p,course,s)==='finished'))openCoursePicker(course.groupId,p.optionalSlots[course.groupId].indexOf(course.id),Number(card.dataset.semester),card.querySelector('[data-focus]'));
+  else openCourseDetails(course.id,Number(card.dataset.semester));
  });
  document.querySelectorAll('[data-select]').forEach(b=>b.onclick=()=>changeCourse(b.dataset.select,active().selected.includes(b.dataset.select)?'unselected':'selected'));
  document.querySelectorAll('[data-slot-group]').forEach(button=>button.onclick=()=>openCoursePicker(button.dataset.slotGroup,Number(button.dataset.slotIndex),Number(button.dataset.slotSemester),button));
  document.querySelectorAll('[data-replace]').forEach(button=>button.onclick=()=>{const c=model().courses.find(c=>c.id===button.dataset.replace);openCoursePicker(c.groupId,active().optionalSlots[c.groupId].indexOf(c.id),Number(button.closest('[data-semester]')?.dataset.semester||c.semesters[0]),button);});
- document.querySelectorAll('[data-course-status]').forEach(select=>select.onchange=()=>changeCourse(select.dataset.courseStatus,select.value));
+ document.querySelectorAll('[data-course-status]').forEach(select=>select.onchange=()=>changeCourse(select.dataset.courseStatus,select.value,Number(select.dataset.statusSemester)));
 }
 function openCoursePicker(groupId,index,semester,opener){
  if(document.querySelector('#course-picker'))return;
  const m=model(),p=active(),group=m.groups.find(g=>g.id===groupId),oldId=p.optionalSlots[groupId][index];
- if(oldId&&p.statuses[oldId]==='finished')return;
+ if(oldId&&Object.values(p.occurrenceStatuses[oldId]).includes('finished'))return;
  const dialog=document.createElement('dialog');dialog.id='course-picker';dialog.className='course-picker';dialog.setAttribute('aria-labelledby','course-picker-title');
- const candidates=m.courses.filter(c=>c.groupId===groupId&&c.semesters.includes(semester)&&!p.selected.includes(c.id));
- dialog.innerHTML=`<button class="close-course-picker" aria-label="Close course picker" autofocus>×</button><span class="program-tag">${oldId?'REPLACE OPTIONAL COURSE':'CHOOSE AN OPTIONAL COURSE'}</span><h2 id="course-picker-title">${esc(group.name)}</h2><p class="muted">Slot ${index+1} of ${p.optionalSlots[groupId].length} · Semester ${semester} · ${group.limit}-credit group limit</p>${oldId?`<p class="picker-note">Replacing ${esc(m.courses.find(c=>c.id===oldId).name)}. The new course starts as Selected.</p>`:''}<div class="picker-choices">${candidates.map(c=>{
+ const candidates=m.courses.filter(c=>c.groupId===groupId&&!p.selected.includes(c.id));
+ dialog.innerHTML=`<button class="close-course-picker" aria-label="Close course picker" autofocus>×</button><span class="program-tag">${oldId?'REPLACE OPTIONAL COURSE':'CHOOSE AN OPTIONAL COURSE'}</span><h2 id="course-picker-title">${esc(group.name)}</h2><p class="muted">Slot ${index+1} of ${p.optionalSlots[groupId].length} · ${semesterName(semester)} · ${group.limit}-credit group limit</p>${oldId?`<p class="picker-note">Replacing ${esc(m.courses.find(c=>c.id===oldId).name)}. ${semester===0?'The transferred course is Finished.':'The new course starts as Selected.'}</p>`:''}<div class="picker-choices">${candidates.map(c=>{
   let reason='';try{chooseOptional(m,p,groupId,index,c.id);}catch(error){reason=error.message;}
   return `<article class="picker-choice"><div><h3>${esc(c.name)}</h3><p>${esc(c.code)} · ${c.credits} credits</p>${reason?`<p class="picker-reason">${esc(reason)}</p>`:''}</div><button data-pick-course="${esc(c.id)}" ${reason?'disabled':''}>${reason?'Locked':'Select'}</button></article>`;
  }).join('')||'<p class="muted">All courses offered in this semester are already selected.</p>'}</div><p class="picker-error" role="status"></p>`;

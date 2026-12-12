@@ -13,7 +13,7 @@ const blockWidth = slots => {
   return 40 + columns * CARD_WIDTH + Math.max(0, columns - 1) * CARD_GAP;
 };
 
-export function layoutProgram(model, plan = normalizePlan(model)) {
+export function layoutProgram(model, plan = normalizePlan(model), {showTransfer=false}={}) {
   // Repeated courses keep a fixed slot and group origin across their semesters.
   const pinned = new Map();
   let pinnedEnd = LABEL_WIDTH;
@@ -27,7 +27,7 @@ export function layoutProgram(model, plan = normalizePlan(model)) {
   }
   const semesters = [], occurrences = [], blocks = [], emptySlots = [];
   let y = 0, width = LABEL_WIDTH + blockWidth(1) + BLOCK_GAP;
-  for (let semester = 1; semester <= model.semesters; semester++) {
+  for (let semester = (showTransfer||model.courses.some(c=>c.semesters.includes(0))?0:1); semester <= model.semesters; semester++) {
     const present = model.groups.map(group => {
       const offered=model.courses.filter(c=>c.groupId===group.id&&c.semesters.includes(semester));
       if(!offered.length)return null;
@@ -35,16 +35,17 @@ export function layoutProgram(model, plan = normalizePlan(model)) {
         const entries=plan.optionalSlots[group.id].map((id,slotIndex)=>{
           const assignedCourse=model.courses.find(c=>c.id===id);
           return {course:offered.find(c=>c.id===id)||null,assignedCourse,slotIndex};
-        });
+        }).filter(entry=>!group.slotSemesters||group.slotSemesters[entry.slotIndex].includes(semester)).sort((a,b)=>(Number((group.slotSemesters?.[b.slotIndex]?.length||1)>1)-Number((group.slotSemesters?.[a.slotIndex]?.length||1)>1))||a.slotIndex-b.slotIndex);
         if(!entries.length)return null;
-        return {group,courses:entries.filter(e=>e.course).map(e=>e.course),entries,slots:entries.map(e=>e.slotIndex),width:blockWidth(entries.length),rows:Math.ceil(entries.length/COURSES_PER_ROW),x:pinned.get(group.id)?.x};
+        const positions=entries.map((e,i)=>i),slotWidth=Math.max(...positions)+1;
+        return {group,courses:entries.filter(e=>e.course).map(e=>e.course),entries,slots:positions,width:blockWidth(slotWidth),rows:Math.ceil(slotWidth/COURSES_PER_ROW),x:pinned.get(group.id)?.x};
       }
-      const pin=pinned.get(group.id),used=new Set(offered.filter(c=>pin?.slots.has(c.id)).map(c=>pin.slots.get(c.id)));
-      const slots=offered.map(c=>{if(pin?.slots.has(c.id))return pin.slots.get(c.id);let slot=0;while(used.has(slot))slot++;used.add(slot);return slot;});
+      const pin=pinned.get(group.id),repeatedHere=offered.filter(c=>pin?.slots.has(c.id)).sort((a,b)=>pin.slots.get(a.id)-pin.slots.get(b.id)),localSlots=new Map(repeatedHere.map((c,i)=>[c.id,i])),used=new Set(localSlots.values());
+      const slots=offered.map(c=>{if(localSlots.has(c.id))return localSlots.get(c.id);let slot=0;while(used.has(slot))slot++;used.add(slot);return slot;});
       return {group,courses:offered,entries:offered.map(course=>({course})),slots,width:blockWidth(Math.max(...slots)+1),rows:Math.ceil((Math.max(...slots)+1)/COURSES_PER_ROW),x:pin?.x};
     }).filter(Boolean);
     const occupied=present.filter(b=>b.x!==undefined).map(b=>({x:b.x,width:b.width}));
-    const row = {semester,y,height:HEADER_HEIGHT+CARD_HEIGHT+CARD_GAP+ROW_PADDING*2,blocks:[]};
+    const row = {semester,y,height:semester===0&&!present.length?124:HEADER_HEIGHT+CARD_HEIGHT+CARD_GAP+ROW_PADDING*2,blocks:[]};
     for(const b of present){
       let x=b.x;
       if(x===undefined){

@@ -43,7 +43,7 @@ test('empty semesters retain boundaries without phantom groups',()=>{
  assert.equal(result.semesters[1].blocks.length,0);assert.ok(result.semesters[1].height>0);assert.equal(result.occurrences[0].x,result.occurrences[1].x);
 });
 test('chosen optional courses occupy persistent slots with aligned repeated appearances',()=>{
- const m=structuredClone(model);m.courses.find(c=>c.id==='5769').semesters=[7,8];
+ const m=structuredClone(model);m.courses.find(c=>c.id==='5769').semesters=[7,8];m.groups.find(g=>g.id==='2898').slotSemesters[2]=[7,8];
  const p={selected:['5769'],statuses:{5769:'selected'},optionalSlots:{'2898':[null,null,'5769',null]}};
  // Normalize legacy/partial records before laying out their optional slots.
  const result=layoutProgram(m,normalizePlan(m,p));

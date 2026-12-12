@@ -37,12 +37,12 @@ try{
  assert.equal(await page.locator('.overview-stats').count(),0);assert.equal(await page.locator('.study-summary>div').count(),0);
  await page.locator('.overview-progress-hover').hover();assert.equal(await page.locator('#statistics-tooltip').isVisible(),true);
  assert.match(await page.locator('#statistics-tooltip').innerText(),/Ongoing/);await page.locator('.header-program h2').hover();
- const semesterSegments=await page.locator('.semester-bar').first().locator('.semester-segment').evaluateAll(nodes=>nodes.map(n=>({value:Number(n.dataset.value),height:n.getBoundingClientRect().height,color:getComputedStyle(n).backgroundColor})));
- assert.deepEqual(semesterSegments.map(s=>s.value),[20,5,5]);assert.equal(new Set(semesterSegments.map(s=>s.color)).size,3);assert.ok(semesterSegments[0].height>semesterSegments[1].height);
+ const semesterStatuses=await page.locator('[data-schedule-semester]').first().locator('.semester-status').evaluateAll(nodes=>nodes.map(n=>({value:Number(n.dataset.value),color:getComputedStyle(n.querySelector('.legend-dot')).backgroundColor})));
+ assert.deepEqual(semesterStatuses.map(s=>s.value),[20,5,5]);assert.equal(new Set(semesterStatuses.map(s=>s.color)).size,3);
  const coreSegments=await page.locator('.requirement').first().locator('.progress-segment').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.value)));
  assert.deepEqual(coreSegments,[178,0,5]);
  const tooltipValues=()=>page.locator('#statistics-tooltip .statistics-tooltip-row').evaluateAll(rows=>rows.map(row=>({credits:Number(row.querySelector('[data-status-credits]').textContent),courses:Number(row.querySelector('[data-status-courses]').textContent)})));
- await page.locator('.semester-bar').first().hover();
+ await page.locator('.semester-open').first().hover();
  assert.deepEqual(await tooltipValues(),[{credits:20,courses:4},{credits:5,courses:1},{credits:5,courses:1}]);
  await page.locator('.requirement .statistics-trigger').first().hover();
  assert.deepEqual(await tooltipValues(),[{credits:178,courses:34},{credits:0,courses:0},{credits:5,courses:1}]);
@@ -54,7 +54,7 @@ try{
 
  const downloaded=page.waitForEvent('download');await page.locator('.program-actions-trigger').click();await page.locator('#export').click();
  const download=await downloaded,backup=JSON.parse(await readFile(await download.path(),'utf8'));
- assert.equal(backup.format,'semester-backup-v4');assert.equal(backup.statuses['6103'],'finished');
+ assert.equal(backup.format,'semester-backup-v5');assert.equal(backup.statuses['6103'],'finished');
  await page.locator('#upload').setInputFiles({name:'restored.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('semester.workspace.v1')).programs.length===2);
  await page.locator('nav [data-view="canvas"]').click();

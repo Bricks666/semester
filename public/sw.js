@@ -1,5 +1,5 @@
 const CACHE='semester-shell-v1';
-const SHELL=['/','/index.html','/manifest.webmanifest','/icon.svg','/example-program.json'];
+const SHELL=['/','/index.html','/manifest.webmanifest','/icon.svg','/icon-maskable.svg','/example-program.json'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
  await cache.addAll(SHELL);

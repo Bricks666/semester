@@ -1,1 +1,25 @@
-{"id":"/","name":"Semester — Course planner","short_name":"Semester","description":"Plan your degree offline, one semester at a time.","start_url":"/","scope":"/","display":"standalone","background_color":"#f8faf7","theme_color":"#174c3c","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{
+  "id": "/",
+  "name": "Semester \u2014 Course planner",
+  "short_name": "Semester",
+  "description": "Plan your degree offline, one semester at a time.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf8f4",
+  "theme_color": "#7c3aed",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
