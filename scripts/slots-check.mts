@@ -28,5 +28,10 @@ try{
  await context.setOffline(false);await page.setViewportSize({width:390,height:844});await closeDetails();await page.locator('[data-slot-group="2898"][data-slot-index="0"]').click();
  const box=await page.locator('#course-picker').boundingBox();assert.ok(box.x>=0&&box.x+box.width<=390);await page.screenshot({path:'/tmp/semester-picker-mobile.png',fullPage:true});
  await page.keyboard.press('Escape');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.locator('[data-timeline-course="5769"]').click();
+ await page.locator('#timeline-course-details [data-replace="5769"]').click();
+ await page.locator('#course-picker').waitFor();
+ await page.keyboard.press('Escape');await page.locator('#course-picker').waitFor({state:'detached'});
+ assert.equal(await page.locator('#timeline-course-details').isVisible(),true);
  assert.deepEqual(errors,[]);console.log('PASS: selected-only canvas, slot capacity, picker locks, atomic replacement/reset, Finished protection, dependent cancellation/confirmation, stable slots, persistence and mobile/offline picker.');
 }finally{await browser.close();}

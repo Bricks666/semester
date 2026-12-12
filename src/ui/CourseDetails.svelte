@@ -3,7 +3,7 @@
   import { closeDetails, dialog, followCourse, openGraph, showOccurrence } from '../view-model/interaction.ts';
   import CourseControls from './CourseControls.svelte';
   import ScoreInput from './ScoreInput.svelte';
-  let { element = $bindable() }: { element?: HTMLElement } = $props();
+  let { element = $bindable(), sheet = false }: { element?: HTMLElement; sheet?: boolean } = $props();
   const view = $derived(details());
   function link(event: MouseEvent, id: string) {
     if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
@@ -12,7 +12,7 @@
     }
   }
 </script>
-<section id="details" class="floating-details" aria-label="Course details" hidden={!view} bind:this={element}>
+<section id="details" class="floating-details" class:sheet aria-label="Course details" hidden={!view} bind:this={element}>
   {#if view}
     <button id="close-details" class="close-details" aria-label="Close course details" onclick={closeDetails}>×</button>
     <div class="detail-panel">
@@ -27,7 +27,7 @@
           </select></label>
         {/if}
         {#if view.semester === 0}<p class="core-note">Recognized credits · Prerequisites waived · Finished status is locked.</p>{/if}
-        <CourseControls course={view.course} controls={view.status} details />
+        <CourseControls course={view.course} controls={view.status} details textActions={sheet} />
         {#if view.actual}<label class="score-editor">Actual score <span><ScoreInput course={view.course} /> <small>/ 100</small></span></label>{/if}
         <button class="move-course" data-move-course={view.course.id} data-move-from={view.semester} onclick={(event) =>
           dialog.set({ kind: 'move', source: { courseId: view!.course.id, from: view!.semester }, opener: event.currentTarget })}>Move to semester…</button>
@@ -54,3 +54,16 @@
     </div>
   {/if}
 </section>
+
+<style>
+  .floating-details.sheet {
+    position: relative;
+    inset: auto;
+    width: auto;
+    max-height: none;
+    overflow: visible;
+    border: 0;
+    box-shadow: none;
+  }
+  .sheet .close-details { min-width: 44px; min-height: 44px; }
+</style>

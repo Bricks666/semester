@@ -12,7 +12,7 @@
   import { dialog, viewTab } from '../view-model/interaction.ts';
   import { dismissStatistics } from '../view-model/tooltip.ts';
   import { transferPrefix } from '../navigation.ts';
-  import Canvas from './Canvas.svelte';
+  import Planner from './Planner.svelte';
   import Dialogs from './Dialogs.svelte';
   import GpaPlanner from './GpaPlanner.svelte';
   import Overview from './Overview.svelte';
@@ -149,7 +149,7 @@
       {/if}
       {#if model && plan}
         {#key plan.id}
-          {#if vm.tab === 'canvas'}<Canvas program={model} {plan} />
+          {#if vm.tab === 'canvas'}<Planner program={model} {plan} />
           {:else if vm.tab === 'gpa'}<GpaPlanner name={model.name} />
           {:else}<Overview program={model} {plan} />{/if}
         {/key}

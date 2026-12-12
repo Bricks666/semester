@@ -66,6 +66,14 @@ export const connectionPaths = derive(() => {
  return paths;
 });
 
+export const timeline = derive(() => {
+  const view = grid();
+  return view?.semesters.map(row => ({
+    semester: row.semester, label: semesterName(row.semester), credits: row.credits,
+    groups: view.blocks.filter(block => block.semester === row.semester),
+  }));
+});
+
 export const details = derive(() => {
   const m = model(), p = active(), course = m?.courses.find(item => item.id === focus());
   if (!course || !m || !p) return;

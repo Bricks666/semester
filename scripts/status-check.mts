@@ -75,7 +75,9 @@ try{
  assert.equal(await page.locator('.course [data-course-status="7450"]').inputValue(),'selected');
  await page.evaluate(()=>navigator.serviceWorker.ready);await context.setOffline(true);await page.reload();await page.locator('.course').first().waitFor();
  assert.equal(await page.locator('.course [data-course-status="6103"]').inputValue(),'finished');
- await context.setOffline(false);await page.locator('.floating-progress .statistics-trigger').focus();
+ await context.setOffline(false);await page.setViewportSize({width:500,height:844});
+ await page.getByRole('button',{name:'Close course details',exact:true}).click();
+ await page.getByRole('button',{name:'Map',exact:true}).click();await page.locator('.floating-progress .statistics-trigger').focus();
  await page.locator('#statistics-tooltip').waitFor();
  await page.setViewportSize({width:390,height:844});
  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));

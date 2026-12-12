@@ -13,7 +13,7 @@
   import CourseDetails from './CourseDetails.svelte';
   import GpaMetric from './GpaMetric.svelte';
   import Progress from './Progress.svelte';
-  let { program, plan }: { program: Program; plan: Plan } = $props();
+  let { program, plan, showTimeline }: { program: Program; plan: Plan; showTimeline?: () => void } = $props();
   const view = $derived(grid());
   const paths = $derived(connectionPaths());
   const degree = $derived(degreeStatistics(program, plan));
@@ -193,6 +193,7 @@
       <GpaMetric value={degree.gpa} coverage={degree.gpaCoverage} compact />
     </div>
     <div class="canvas-tools" role="group" aria-label="Canvas controls">
+      {#if showTimeline}<button class="show-timeline" onclick={showTimeline}>Timeline</button>{/if}
       <button id="zoom-in" aria-label="Zoom in" title="Zoom in" disabled={scale >= 1.6} onclick={() => changeZoom(.15)}>＋</button>
       <output id="zoom-level" aria-label="Zoom level">{Math.round(scale * 100)}%</output>
       <button id="zoom-out" aria-label="Zoom out" title="Zoom out" disabled={scale <= .4} onclick={() => changeZoom(-.15)}>−</button>
@@ -212,3 +213,7 @@
     {/if}
   </section>
 {/if}
+
+<style>
+  .canvas-tools .show-timeline { font-size: 10px; font-weight: 650; }
+</style>
