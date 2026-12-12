@@ -6,7 +6,8 @@ import { occurrenceStatus } from '../occurrences.ts';
 import { insertSemester, moveSchedule, validateMove } from '../scheduling.ts';
 import type { Catalog, GradeBand, MoveRequest, Plan, Program, SavedProgram, ScoreKind, StudyStatus, Tab, Theme } from './types.ts';
 
-const storageKey = 'semester.workspace.v1';
+import { parseTheme, resolveColorScheme, storageKey } from './theme.ts';
+
 const backupFormats = new Set([1, 2, 3, 4, 5].map(version => `semester-backup-v${version}`));
 export const errorMessage = (error: unknown) => error instanceof Error ? error.message : String(error);
 
@@ -26,7 +27,7 @@ export const program = derive((): Program | undefined => {
   const saved = active();
   return saved && parseProgram(saved.raw, saved) as Program;
 });
-export const effectiveTheme = derive(() => theme() === 'system' ? systemDark() ? 'dark' : 'light' : theme());
+export const effectiveTheme = derive(() => resolveColorScheme(theme(), systemDark()));
 
 function current() {
   const model = program(), plan = active();
@@ -74,6 +75,7 @@ export function initialize() {
   let migrated = false;
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+    theme.set(parseTheme(saved?.theme));
     const records: SavedProgram[] = Array.isArray(saved.programs) ? saved.programs : [];
     const normalized = records.map(record => {
       if (!Array.isArray(record.selected)) throw Error('Invalid saved selections.');
@@ -83,7 +85,6 @@ export function initialize() {
     });
     programs.set(normalized);
     activeId.set(saved.activeId || normalized[0]?.id || '');
-    theme.set(saved.theme === 'dark' || saved.theme === 'light' ? saved.theme : 'system');
   } catch {
     notice.set('Saved workspace could not be read. Import a program to start again.');
   }

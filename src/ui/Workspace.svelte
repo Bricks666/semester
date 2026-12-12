@@ -5,6 +5,7 @@
     notice, online, openProgram, restoreNavigation, setTheme, systemDark,
   } from '../view-model/commands.ts';
   import type { Theme } from '../model/types.ts';
+  import { colorSchemeQuery } from '../model/theme.ts';
   import { shell } from '../view-model/workspace.ts';
   import { active, program } from '../model/workspace.ts';
   import { dialog, viewTab } from '../view-model/interaction.ts';
@@ -44,7 +45,7 @@
   }
 
   onMount(() => {
-    const media = matchMedia('(prefers-color-scheme: dark)');
+    const media = matchMedia(colorSchemeQuery);
     const setDeviceTheme = () => systemDark.set(media.matches);
     const setConnection = () => online.set(navigator.onLine);
     const restore = () => { dialog.set(null); dismissStatistics(); restoreNavigation(); };

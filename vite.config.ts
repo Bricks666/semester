@@ -29,4 +29,7 @@ function installFallback(server: ViteDevServer | PreviewServer) {
   });
 }
 
-export default defineConfig({ plugins: [plannerFallback, svelte()] });
+export default defineConfig({
+  plugins: [plannerFallback, svelte()],
+  build: { cssCodeSplit: false },
+});

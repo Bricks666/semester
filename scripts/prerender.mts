@@ -1,10 +1,38 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { createServer } from 'vite';
+import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
+import { build, createServer } from 'vite';
+
+const compiledTheme = await build({
+  configFile: false,
+  publicDir: false,
+  logLevel: 'warn',
+  build: {
+    write: false,
+    lib: { entry: 'src/theme-bootstrap.ts', name: 'SemesterTheme', formats: ['iife'] },
+    minify: true,
+  },
+});
+const themeScript = (Array.isArray(compiledTheme) ? compiledTheme : [compiledTheme])
+  .flatMap(result => 'output' in result ? result.output : [])
+  .flatMap(chunk => chunk.type === 'chunk' && chunk.isEntry ? [chunk.code] : [])[0];
+if (!themeScript || /<\/script/i.test(themeScript)) {
+  throw Error('Could not generate an inline color-scheme script.');
+}
 
 const vite = await createServer({ server: { middlewareMode: true, watch: null, ws: false }, appType: 'custom' });
 try {
   const { renderWorkspace, renderExampleDocument } = await vite.ssrLoadModule('/scripts/prerender-entry.ts');
-  const shell = await readFile('dist/index.html', 'utf8');
+  const html = await readFile('dist/index.html', 'utf8');
+  // Vite emits one shared stylesheet. Embed it before the service worker inventories the build.
+  const stylesheet = html.match(/<link\b(?=[^>]*\brel="stylesheet")(?=[^>]*\bhref="(\/assets\/[^"<>]+\.css)")[^>]*>/);
+  if (!stylesheet) throw Error('Could not find the generated stylesheet to inline.');
+  const stylesheetFile = `dist${stylesheet[1]}`;
+  const css = await readFile(stylesheetFile, 'utf8');
+  if (/<\/style/i.test(css)) throw Error('The generated stylesheet contains an HTML closing style tag.');
+  const themeMarker = '<!-- INITIAL_COLOR_SCHEME -->';
+  if (!html.includes(themeMarker)) throw Error('Could not find the color-scheme script marker.');
+  const shell = html
+    .replace(themeMarker, () => `<script>${themeScript}</script>`)
+    .replace(stylesheet[0], () => `<style>${css}</style>`);
   const root = '<div id="workspace-root" style="display:contents"></div>';
   if (!shell.includes(root)) throw Error('Could not find the workspace HTML to pre-render.');
   await writeFile('dist/index.html', shell.replace(root, () =>
@@ -12,6 +40,7 @@ try {
   ));
   await mkdir('dist/example', { recursive: true });
   await writeFile('dist/example/index.html', renderExampleDocument(shell));
+  await unlink(stylesheetFile);
 } finally {
   await vite.close();
 }
