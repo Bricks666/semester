@@ -110,8 +110,8 @@ button.primary:hover { background: #5b21b6; }
 .group-progress .requirement{margin-top:22px}.requirement>div:first-child{display:flex;justify-content:space-between;gap:15px;align-items:baseline;font-size:11px}
 .requirement span{line-height:1.5}.requirement strong{white-space:nowrap;font-weight:550}.requirement small{font-size:10px;color:var(--muted);font-weight:400}.requirement .progress{margin-top:9px}
 .requirement:nth-child(3n) .progress i{background:#a1b9d5}.requirement:nth-child(3n+1) .progress i{background:#a4c3b2}
-.overview-tip{display:flex;align-items:center;gap:18px;background:var(--soft);border-radius:12px;padding:20px 24px;margin-top:24px}.overview-tip>span{font-size:27px;color:var(--green)}
-.overview-tip p{font-size:11px;line-height:1.8;color:var(--muted);flex:1;margin:0}.overview-tip strong{display:block;color:var(--ink);font-weight:550}.overview-tip button{font-size:11px;white-space:nowrap}
+
+
 .canvas-mode{overflow:hidden}.canvas-mode main{height:100dvh;display:flex;flex-direction:column}.canvas-mode .topbar{flex-shrink:0;background:var(--panel);z-index:8}
 .canvas-mode .content{padding:0;max-width:none;width:100%;flex:1;min-height:0;display:flex;flex-direction:column}
 .canvas-mode .content>.eyebrow,.canvas-mode .heading-row{display:none}
@@ -138,7 +138,7 @@ button.primary:hover { background: #5b21b6; }
 @media(max-width:640px){.view-switch button{font-size:10px;padding:6px 11px}.topbar{height:58px;justify-content:space-between}.canvas-mode #app{height:100dvh;display:flex;flex-direction:column}.canvas-mode .sidebar{flex-shrink:0;padding:12px 16px;gap:9px}.canvas-mode .sidebar .program-list{display:none}.canvas-mode .sidebar .brand{font-size:21px}.canvas-mode .sidebar-import{font-size:10px}.canvas-mode main{height:auto;flex:1;min-height:0}.canvas-mode .sidebar .brand-icon{height:29px;width:29px}.canvas-mode .topbar>span:first-child{font-size:9px}.canvas-mode .crumb{padding:0 5px}
 .canvas-workspace .planner-scroll{padding:118px 82px 80px 14px}.floating-progress{top:14px;left:14px;right:80px;padding:13px;gap:10px;min-height:82px}.floating-program strong{font-size:12px;white-space:normal;line-height:1.4;margin-top:5px}.floating-program .program-tag{font-size:7px;letter-spacing:1px}.floating-credit{min-width:90px}.floating-credit strong{font-size:17px}.floating-credit small{font-size:9px;display:block}.floating-credit .progress{margin-top:7px}
 .canvas-tools{top:14px;right:12px;padding:5px;gap:3px}.canvas-tools button{width:34px;height:34px}.canvas-legend{left:12px;bottom:12px;right:12px;justify-content:space-between;gap:6px;padding:12px}.canvas-legend span{font-size:8px}.floating-details{top:auto;bottom:58px;right:12px;left:12px;width:auto;max-height:45%;border-radius:16px}.floating-details .detail-panel{padding:22px}.canvas-mode footer{min-height:27px;padding:7px 12px}.canvas-mode footer>span:first-child{display:none}
-.overview-stats{grid-template-columns:1fr;gap:12px}.metric{position:relative;min-height:120px;padding:20px}.metric strong{margin-top:12px;font-size:32px}.metric .progress{max-width:60%}.metric p{font-size:11px;margin-top:10px}.overview-panel{padding:21px}.semester-chart{gap:10px;height:190px}.overview-tip{padding:17px;gap:12px;flex-wrap:wrap}.overview-tip button{margin-left:35px}.overview-tip p{font-size:10px}.overview-intro{flex-direction:column;gap:14px}}
+.overview-stats{grid-template-columns:1fr;gap:12px}.metric{position:relative;min-height:120px;padding:20px}.metric strong{margin-top:12px;font-size:32px}.metric .progress{max-width:60%}.metric p{font-size:11px;margin-top:10px}.overview-panel{padding:21px}.semester-chart{gap:10px;height:190px}.overview-intro{flex-direction:column;gap:14px}}
 
 /* Each semester owns its group blocks; cards wrap into horizontal rows of up to five. */
 .semester-group {
