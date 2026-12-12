@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "types": [
+      "vite/client",
+      "node",
+      "svelte"
+    ],
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true
+  },
+  "include": [
+    "src",
+    "vite.config.ts",
+    "scripts/precache.mts",
+    "scripts/prerender.mts",
+    "scripts/prerender-entry.ts"
+  ]
+}

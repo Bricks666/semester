@@ -1,0 +1,12 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {parseProgram,blockers,credits,removeCascade} from '../src/domain.ts';
+const raw=JSON.parse(readFileSync(new URL('../program-examine.json',import.meta.url)));
+const model=parseProgram(raw), course=id=>model.courses.find(c=>c.id===String(id));
+test('imports real program and repeated attendance',()=>{assert.equal(model.semesters,8);assert.equal(model.total,240);assert.deepEqual(course(10780).semesters,[4,8]);assert.equal(credits(model,['10780']),5);});
+test('prerequisite selection unlocks and cascading removal follows chains',()=>{assert.ok(blockers(model,course(6104),[]).length);assert.deepEqual(blockers(model,course(6104),['6103']),[]);assert.deepEqual(removeCascade(model,['6103','6104','6105'],'6103'),[]);});
+test('credit limits identify exclusive groups even with type zero',()=>{assert.ok(model.groups.find(g=>g.id==='2895').exclusive);assert.ok(blockers(model,course(7450),['9101']).some(s=>s.includes('limit')));});
+test('AND requires all prerequisite courses',()=>{assert.ok(blockers(model,course(10782),['5735','5736']).length);assert.deepEqual(blockers(model,course(10782),['5735','5736','6105']),[]);});
+test('OR accepts one prerequisite and preserves alternative on removal',()=>{assert.deepEqual(blockers(model,course(10776),['10783']),[]);});
+test('malformed and duplicate inputs fail',()=>{assert.throws(()=>parseProgram({}));const bad=structuredClone(raw);bad.modules[0].groups[0].books[0].semesters=['bad'];assert.throws(()=>parseProgram(bad));const dup=structuredClone(raw);dup.modules[0].groups[0].books.push(dup.modules[0].groups[0].books[0]);assert.throws(()=>parseProgram(dup));});

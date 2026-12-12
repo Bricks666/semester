@@ -1,6 +1,6 @@
 # Semester
 
-An offline-first course planner built with Vite and Reatom v1001. No backend or account.
+An offline-first course planner built with Svelte, TypeScript, and Vite. No backend or account. Development requires Node.js 22.18 or later.
 
 ```sh
 npm install
@@ -9,6 +9,10 @@ npm test
 npm run build
 npm run preview
 ```
+
+The production build writes static files to `dist`, including the workspace shell and a read-only example at `/example/`. Deploy that directory. Serve `/index.html` for `/programs/*` so locally created program links open on a fresh visit. Hosts that support `_redirects` can use the included rule. The TypeScript service worker is emitted as `dist/sw.js` and caches the full build for offline navigation.
+
+The model in `src/model/workspace.ts` owns saved programs, navigation, persistence, and commands. Svelte runes provide shared state and derived data. The view models in `src/view-model` prepare the screen, canvas geometry, graph, and scores. Svelte components in `src/ui` render the workspace, canvas, SVG graph, dialogs, and pre-rendered example. The canvas uses a Svelte action for pointer handling and browser scroll APIs to maintain its viewport.
 
 Import `program-examine.json`, or choose **Explore the example program**. Multiple JSON files are supported. Each program retains its own name and selections. Export creates a backup with selections that can be imported again.
 
