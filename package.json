@@ -7,8 +7,8 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node tests/domain.test.js && node tests/layout.test.js && node tests/navigation.test.js && node tests/status.test.js && node tests/gpa.test.js && node tests/slots.test.js",
-    "test:browser": "node scripts/browser-check.mjs && node scripts/navigation-check.mjs && node scripts/status-check.mjs && node scripts/gpa-check.mjs && node scripts/card-interaction-check.mjs && node scripts/slots-check.mjs && node scripts/program-actions-check.mjs && node scripts/relations-check.mjs"
+    "test": "node tests/domain.test.js && node tests/layout.test.js && node tests/navigation.test.js && node tests/status.test.js && node tests/gpa.test.js && node tests/slots.test.js && node tests/graph.test.js",
+    "test:browser": "node scripts/browser-check.mjs && node scripts/navigation-check.mjs && node scripts/status-check.mjs && node scripts/gpa-check.mjs && node scripts/card-interaction-check.mjs && node scripts/slots-check.mjs && node scripts/program-actions-check.mjs && node scripts/relations-check.mjs && node scripts/graph-check.mjs"
   },
   "dependencies": {
     "@reatom/core": "~1001.3.0"
