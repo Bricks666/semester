@@ -1,0 +1,47 @@
+import {chromium} from '@playwright/test';
+import {fileURLToPath} from 'node:url';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+try{
+ const context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage();
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const params=()=>new URL(page.url()).searchParams;
+ const programId=()=>decodeURIComponent(new URL(page.url()).pathname.split('/')[2]||'');
+ const tab=()=>new URL(page.url()).pathname.split('/')[3];
+ await page.goto('http://localhost:4173');
+ await page.getByRole('button',{name:'Explore the example program'}).click();
+ await page.locator('.overview').waitFor();
+ const first=programId();assert.ok(first);assert.equal(tab(),'overview');assert.equal(params().has('program'),false);assert.equal(params().has('tab'),false);
+ await page.locator('#upload').setInputFiles(fileURLToPath(new URL('../program-examine.json',import.meta.url)));
+ await page.waitForFunction(id=>decodeURIComponent(location.pathname.split('/')[2]||'')!==id,first);
+ const second=programId();assert.ok(second&&second!==first);
+ await page.locator(`[data-program="${first}"]`).click();
+ await page.locator('nav [data-view="canvas"]').click();
+ assert.equal(programId(),first);assert.equal(tab(),'canvas');
+ await page.locator('[data-focus="6103"]').click();assert.equal(params().get('course'),'6103');
+ const deepLink=page.url();
+ await page.reload();await page.locator('#details:not([hidden])').waitFor();
+ assert.equal(programId(),first);assert.equal(params().get('course'),'6103');
+ assert.match(await page.locator('#details h3').innerText(),/Engineering Mathematics 1.1/);
+ await page.getByRole('button',{name:'Close course details'}).click();assert.equal(params().has('course'),false);
+ await page.goBack();await page.locator('#details:not([hidden])').waitFor();assert.equal(params().get('course'),'6103');
+ await page.goForward();await page.locator('#details[hidden]').waitFor({state:'attached'});assert.equal(params().has('course'),false);
+ await page.locator(`[data-program="${second}"]`).click();assert.equal(programId(),second);assert.equal(tab(),'overview');
+ await page.goBack();await page.locator('.canvas-workspace').waitFor();assert.equal(programId(),first);
+ await page.goForward();await page.locator('.overview').waitFor();assert.equal(programId(),second);
+ // The URL takes precedence over the most recently saved active program.
+ await page.goto(deepLink);await page.locator('#details:not([hidden])').waitFor();assert.equal(programId(),first);
+ await page.evaluate(()=>navigator.serviceWorker.ready);
+ await context.setOffline(true);await page.reload();await page.locator('#details:not([hidden])').waitFor();
+ assert.equal(params().get('course'),'6103');await context.setOffline(false);
+ await page.goto(deepLink.replace('course=6103','course=unknown'));await page.locator('.canvas-workspace').waitFor();
+ assert.equal(params().has('course'),false);assert.equal(await page.locator('#details').isHidden(),true);
+ const missing=new URL(deepLink);missing.pathname='/programs/missing-program/canvas';
+ await page.goto(missing.href);await page.locator('.overview').waitFor();assert.notEqual(programId(),'missing-program');
+ assert.match(await page.locator('#notice').innerText(),/not available on this device/);
+ const legacy=new URL('http://localhost:4173/');legacy.searchParams.set('program',first);legacy.searchParams.set('tab','canvas');legacy.searchParams.set('course','6103');
+ await page.goto(legacy.href);await page.locator('#details:not([hidden])').waitFor();
+ assert.equal(new URL(page.url()).pathname,`/programs/${first}/canvas`);assert.equal(params().get('course'),'6103');assert.equal(params().has('program'),false);assert.equal(params().has('tab'),false);
+ assert.deepEqual(errors,[]);
+ console.log('PASS: URL program/tab/course state, multiple programs, reloads, Back/Forward, direct links, offline restore and invalid-link recovery.');
+}finally{await browser.close();}

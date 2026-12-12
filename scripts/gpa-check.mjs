@@ -1,0 +1,52 @@
+import {chromium} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+try{
+ const context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ const tab=async name=>{if(await page.locator('#grade-dialog').count())await page.getByRole('button',{name:'Close grade settings',exact:true}).click();if(name==='settings'){await page.locator('nav [data-view="gpa"]').click();await page.getByRole('button',{name:'Grade settings',exact:true}).click();}else await page.locator(`nav [data-view="${name}"]`).click();};
+ const actual=id=>page.locator(`[data-score-kind="scores"][data-score-course="${id}"]`);
+ const expected=id=>page.locator(`[data-score-kind="expectedScores"][data-score-course="${id}"]`);
+ await page.goto('http://localhost:4173');await page.getByRole('button',{name:'Explore the example program'}).click();await page.locator('.overview').waitFor();
+ const first=new URL(page.url()).pathname.split('/')[2];assert.equal(await page.locator('[data-gpa="current"]').innerText(),'—');
+ await tab('canvas');await page.locator('.course [data-course-status="6103"]').selectOption('finished');await actual('6103').fill('95');
+ assert.equal(await page.locator('[data-gpa="current"]').innerText(),'4.00');assert.match(await page.locator('[data-score-display="6103"]').innerText(),/95 \/ 100 · A/);
+ await page.locator('.course [data-course-status="10349"]').selectOption('finished');await actual('10349').fill('85');
+ assert.equal(await page.locator('[data-gpa="current"]').innerText(),'3.67');
+ await tab('overview');assert.equal(await page.locator('[data-gpa="current"]').innerText(),'3.67');
+ await tab('gpa');assert.ok(page.url().endsWith('/gpa'));await expected('6104').fill('75');await expected('6103').fill('0');assert.equal(await expected('7450').count(),0);assert.equal(await page.locator('.gpa-table tbody tr').count(),35);
+ assert.equal(await page.locator('[data-gpa="predicted"]').innerText(),'3.25');
+ assert.equal(await page.locator('[data-gpa="current"]').innerText(),'3.67');
+ await expected('6104').fill('101');assert.equal(await expected('6104').getAttribute('aria-invalid'),'true');
+ assert.match(await page.locator('#gpa-feedback').innerText(),/0 to 100/);await expected('6104').fill('75');
+ await page.reload();await page.locator('.gpa-planner').waitFor();assert.equal(await expected('6104').inputValue(),'75');assert.equal(await page.locator('[data-gpa="predicted"]').innerText(),'3.25');
+ await page.screenshot({path:'/tmp/semester-gpa-planner.png',fullPage:true});
+ await tab('settings');assert.ok(page.url().endsWith('/gpa'));assert.equal(await page.locator('nav [data-view="settings"]').count(),0);assert.equal(await page.locator('nav [data-view="gpa"] svg').count(),1);await page.getByRole('spinbutton',{name:'GPA points for B',exact:true}).fill('3.00');
+ await page.getByRole('spinbutton',{name:'Minimum score for B',exact:true}).fill('92');assert.match(await page.locator('#grade-feedback').innerText(),/decrease/);
+ await page.getByRole('spinbutton',{name:'Minimum score for B',exact:true}).fill('81');
+ assert.equal(await page.locator('#grade-dialog').evaluate(d=>d.open),true);
+ assert.equal(await page.locator('[data-gpa="current"]').innerText(),'3.56');
+ await page.keyboard.press('Escape');await page.locator('#grade-dialog').waitFor({state:'detached'});
+ assert.equal(await page.locator('#open-grade-settings').evaluate(el=>document.activeElement===el),true);
+
+ await tab('overview');assert.equal(await page.locator('[data-gpa="current"]').innerText(),'3.56');
+ // A newly imported program keeps its own default bands.
+ await page.locator('#upload').setInputFiles(fileURLToPath(new URL('../program-examine.json',import.meta.url)));await page.waitForFunction(id=>location.pathname.split('/')[2]!==id,first);
+ await tab('settings');assert.equal(await page.getByRole('spinbutton',{name:'GPA points for B',exact:true}).inputValue(),'3.25');await page.locator('#reset-grades').click();assert.equal(await page.locator('#grade-dialog').evaluate(d=>d.open),true);
+ await page.getByRole('button',{name:'Close grade settings',exact:true}).click();await page.locator(`[data-program="${first}"]`).click();await tab('settings');assert.equal(await page.getByRole('spinbutton',{name:'GPA points for B',exact:true}).inputValue(),'3');
+ await tab('overview');const downloadPromise=page.waitForEvent('download');await page.locator('.program-actions-trigger').click();await page.locator('#export').click();const download=await downloadPromise;const backup=JSON.parse(await readFile(await download.path(),'utf8'));
+ assert.equal(backup.scores['6103'],95);assert.equal(backup.expectedScores['6104'],75);assert.equal(backup.gradingBands[1].points,3);
+ await page.locator('#upload').setInputFiles({name:'gpa-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('semester.workspace.v1')).programs.length===3);
+ assert.equal(await page.locator('[data-gpa="current"]').innerText(),'3.56');
+ await tab('gpa');assert.equal(await page.locator('[data-gpa="predicted"]').innerText(),'3.18');
+ await page.evaluate(()=>navigator.serviceWorker.ready);await context.setOffline(true);await page.reload();await page.locator('.gpa-planner').waitFor();assert.equal(await page.locator('[data-gpa="predicted"]').innerText(),'3.18');
+ await context.setOffline(false);await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:'/tmp/semester-gpa-mobile.png',fullPage:true});
+ await tab('canvas');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:'/tmp/semester-gpa-canvas-mobile.png',fullPage:true});
+ await tab('settings');const modal=await page.locator('#grade-dialog').boundingBox();assert.ok(modal.x>=0&&modal.x+modal.width<=390);
+ await page.screenshot({path:'/tmp/semester-grade-settings-mobile.png',fullPage:true});
+ await page.keyboard.press('Escape');await page.locator('#grade-dialog').waitFor({state:'detached'});
+ assert.deepEqual(errors,[]);console.log('PASS: actual and credit-weighted GPA, score badges, forecasts, actual precedence, validation, settings isolation, backups, URLs, offline and mobile GPA views.');
+}finally{await browser.close();}

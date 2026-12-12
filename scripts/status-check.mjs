@@ -1,0 +1,84 @@
+import {chromium} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const raw=JSON.parse(await readFile(new URL('../program-examine.json',import.meta.url)));
+const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+try{
+ const context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ // Start with a legacy saved workspace containing optional selections but no statuses.
+ await page.addInitScript(({raw})=>{if(!localStorage.getItem('semester.workspace.v1'))localStorage.setItem('semester.workspace.v1',JSON.stringify({programs:[{id:'legacy',name:'Saved program',raw,selected:['7450','7485']}],activeId:'legacy',theme:'light'}));},{raw});
+ await page.goto('http://localhost:4173/programs/legacy/canvas');
+ await page.locator('.course').first().waitFor();
+ let saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('semester.workspace.v1')).programs[0]);
+ assert.equal(saved.selected.length,37);assert.equal(saved.statuses['7450'],'selected');assert.equal(saved.statuses['6103'],'selected');
+ assert.equal(await page.locator('.course [data-select="6103"]').count(),0);
+ await page.locator('.course [data-course-status="6103"]').selectOption('ongoing');
+ await page.locator('#details [data-course-status="6103"]').selectOption('finished');
+ await page.locator('.course [data-course-status="7450"]').selectOption('ongoing');
+ await page.reload();await page.locator('.course').first().waitFor();
+ assert.equal(await page.locator('.course [data-course-status="6103"]').inputValue(),'finished');
+ assert.equal(await page.locator('.course [data-course-status="7450"]').inputValue(),'ongoing');
+ const canvasSegments=await page.locator('.floating-progress .progress-segment').evaluateAll(nodes=>nodes.map(n=>({status:n.dataset.status,value:Number(n.dataset.value),color:getComputedStyle(n).backgroundColor})));
+ assert.deepEqual(canvasSegments.map(s=>s.value),[183,5,5]);assert.equal(new Set(canvasSegments.map(s=>s.color)).size,3);
+ const layers=await page.locator('.floating-progress .progress-segment').evaluateAll(nodes=>nodes.map(n=>({x:n.getBoundingClientRect().left,width:n.getBoundingClientRect().width,coverage:Number(n.dataset.coverage),z:Number(getComputedStyle(n).zIndex)})));
+ assert.deepEqual(layers.map(s=>s.coverage),[193,10,5]);assert.ok(layers.every(s=>Math.abs(s.x-layers[0].x)<1));
+ assert.ok(layers[0].width>layers[1].width&&layers[1].width>layers[2].width);assert.ok(layers[2].z>layers[1].z&&layers[1].z>layers[0].z);
+
+ await page.locator('nav [data-view="overview"]').click();
+ await page.locator('.overview-progress-hover').hover();
+ assert.match(await page.locator('[data-status-credits="selected"]').innerText(),/^183/);
+ assert.match(await page.locator('[data-status-credits="ongoing"]').innerText(),/^5/);
+ assert.match(await page.locator('[data-status-credits="finished"]').innerText(),/^5/);
+ assert.match(await page.locator('[data-status-courses="selected"]').innerText(),/^35/);
+ assert.match(await page.locator('[data-status-courses="ongoing"]').innerText(),/^1/);
+ const creditSegments=await page.locator('.degree-progress-panel .progress-segment').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.value)));
+ assert.deepEqual(creditSegments,[183,5,5]);
+ assert.equal(await page.locator('.overview-stats').count(),0);assert.equal(await page.locator('.study-summary>div').count(),0);
+ await page.locator('.overview-progress-hover').hover();assert.equal(await page.locator('#statistics-tooltip').isVisible(),true);
+ assert.match(await page.locator('#statistics-tooltip').innerText(),/Ongoing/);await page.locator('.header-program h2').hover();
+ const semesterSegments=await page.locator('.semester-bar').first().locator('.semester-segment').evaluateAll(nodes=>nodes.map(n=>({value:Number(n.dataset.value),height:n.getBoundingClientRect().height,color:getComputedStyle(n).backgroundColor})));
+ assert.deepEqual(semesterSegments.map(s=>s.value),[20,5,5]);assert.equal(new Set(semesterSegments.map(s=>s.color)).size,3);assert.ok(semesterSegments[0].height>semesterSegments[1].height);
+ const coreSegments=await page.locator('.requirement').first().locator('.progress-segment').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.value)));
+ assert.deepEqual(coreSegments,[178,0,5]);
+ const tooltipValues=()=>page.locator('#statistics-tooltip .statistics-tooltip-row').evaluateAll(rows=>rows.map(row=>({credits:Number(row.querySelector('[data-status-credits]').textContent),courses:Number(row.querySelector('[data-status-courses]').textContent)})));
+ await page.locator('.semester-bar').first().hover();
+ assert.deepEqual(await tooltipValues(),[{credits:20,courses:4},{credits:5,courses:1},{credits:5,courses:1}]);
+ await page.locator('.requirement .statistics-trigger').first().hover();
+ assert.deepEqual(await tooltipValues(),[{credits:178,courses:34},{credits:0,courses:0},{credits:5,courses:1}]);
+ await page.keyboard.press('Escape');assert.equal(await page.locator('#statistics-tooltip').count(),0);
+ await page.locator('.requirement .statistics-trigger').first().focus();assert.equal(await page.locator('#statistics-tooltip').isVisible(),true);
+ await page.keyboard.press('Escape');await page.locator('.program-actions-trigger').focus();
+
+ await page.screenshot({path:'/tmp/semester-segmented-overview.png',fullPage:true});
+
+ const downloaded=page.waitForEvent('download');await page.locator('.program-actions-trigger').click();await page.locator('#export').click();
+ const download=await downloaded,backup=JSON.parse(await readFile(await download.path(),'utf8'));
+ assert.equal(backup.format,'semester-backup-v4');assert.equal(backup.statuses['6103'],'finished');
+ await page.locator('#upload').setInputFiles({name:'restored.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('semester.workspace.v1')).programs.length===2);
+ await page.locator('nav [data-view="canvas"]').click();
+ assert.equal(await page.locator('.course [data-course-status="6103"]').inputValue(),'finished');
+ await page.locator('.floating-progress .statistics-trigger').hover();
+ assert.deepEqual(await tooltipValues(),[{credits:183,courses:35},{credits:5,courses:1},{credits:5,courses:1}]);
+ const tooltipBox=await page.locator('#statistics-tooltip').boundingBox();assert.ok(tooltipBox.x>=0&&tooltipBox.y>=0&&tooltipBox.x+tooltipBox.width<=1440);
+ await page.keyboard.press('Escape');
+ assert.equal(await page.locator('.canvas-workspace .block-header[data-statistics-trigger],.canvas-workspace .semester-label[data-statistics-trigger]').count(),0);
+ assert.equal(await page.locator('.canvas-workspace [data-statistics-trigger]').count(),1);
+ // Removing the optional language prerequisite confirms its dependent removal.
+ page.once('dialog',dialog=>dialog.accept());await page.locator('.course [data-select="7450"]').click();
+ assert.equal(await page.locator('.course [data-course-status="7485"]').count(),0);
+ assert.equal(await page.locator('[data-card="7485"]').count(),0);assert.equal(await page.locator('[data-slot-group="2896"]').count(),1);
+ assert.equal(await page.locator('.course [data-course-status="6103"]').inputValue(),'finished');
+ assert.equal(await page.locator('.course.selected').count(),36);
+ await page.locator('[data-slot-group="2895"]').click();await page.locator('[data-pick-course="7450"]').click();
+ assert.equal(await page.locator('.course [data-course-status="7450"]').inputValue(),'selected');
+ await page.evaluate(()=>navigator.serviceWorker.ready);await context.setOffline(true);await page.reload();await page.locator('.course').first().waitFor();
+ assert.equal(await page.locator('.course [data-course-status="6103"]').inputValue(),'finished');
+ await context.setOffline(false);await page.setViewportSize({width:390,height:844});
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.locator('.floating-progress .statistics-trigger').focus();const mobileTooltip=await page.locator('#statistics-tooltip').boundingBox();assert.ok(mobileTooltip.x>=0&&mobileTooltip.x+mobileTooltip.width<=390);
+ await page.screenshot({path:'/tmp/semester-status-mobile.png',fullPage:true});
+ assert.deepEqual(errors,[]);
+ console.log('PASS: legacy migration, immutable core inclusion, card/detail status changes, segmented credit/course/semester/group statistics, persistence, backup round-trip, optional cascading removal and offline/mobile status UI.');
+}finally{await browser.close();}

@@ -1,0 +1,32 @@
+import {chromium} from '@playwright/test';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+try{
+ const context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ const closeDetails=async()=>{if(await page.locator('#details:not([hidden])').count())await page.getByRole('button',{name:'Close course details'}).click();};
+ const choose=async(group,index,id)=>{await closeDetails();await page.locator(`[data-slot-group="${group}"][data-slot-index="${index}"]`).click();await page.locator(`[data-pick-course="${id}"]`).click();};
+ await page.goto('http://localhost:4173');await page.getByRole('button',{name:'Explore the example program'}).click();await page.locator('.overview').waitFor();await page.locator('nav [data-view="canvas"]').click();
+ assert.equal(await page.locator('.course').count(),36);assert.equal(await page.locator('.optional-slot').count(),11);assert.equal(await page.locator('[data-card="7450"]').count(),0);
+ await page.screenshot({path:'/tmp/semester-empty-slots.png',fullPage:true});
+ await page.locator('[data-slot-group="2896"]').click();assert.equal(await page.locator('[data-pick-course="7485"]').isDisabled(),true);await page.keyboard.press('Escape');
+ await choose('2895',0,'7450');await page.locator('.course [data-course-status="7450"]').selectOption('ongoing');await closeDetails();
+ await page.locator('.course [data-replace="7450"]').click();await page.locator('[data-pick-course="9101"]').click();
+ assert.equal(await page.locator('[data-card="7450"]').count(),0);assert.equal(await page.locator('.course [data-course-status="9101"]').inputValue(),'selected');
+ await page.locator('.course [data-course-status="9101"]').selectOption('finished');
+ assert.equal(await page.locator('[data-replace="9101"]').count(),0);assert.equal(await page.locator('[data-select="9101"]').count(),0);
+ await page.locator('.course [data-course-status="9101"]').selectOption('selected');await closeDetails();await page.locator('.course [data-replace="9101"]').click();await page.locator('[data-pick-course="7450"]').click();
+ await choose('2896',0,'7485');await page.locator('.course [data-course-status="7485"]').selectOption('ongoing');await closeDetails();
+ await page.locator('.course [data-replace="7450"]').click();page.once('dialog',dialog=>dialog.dismiss());await page.locator('[data-pick-course="9101"]').click();
+ assert.equal(await page.locator('#course-picker').evaluate(d=>d.open),true);assert.equal(await page.locator('[data-card="7485"]').count(),1);
+ page.once('dialog',dialog=>dialog.accept());await page.locator('[data-pick-course="9101"]').click();assert.equal(await page.locator('[data-card="7485"]').count(),0);assert.equal(await page.locator('[data-slot-group="2896"]').count(),1);
+ await choose('2898',2,'5769');const slot2x=await page.locator('[data-card="5769"]').evaluate(el=>el.offsetLeft);await choose('2898',0,'5783');await closeDetails();await page.locator('.course [data-select="5783"]').click();
+ assert.equal(await page.locator('[data-card="5769"]').evaluate(el=>el.offsetLeft),slot2x);assert.equal(await page.locator('[data-slot-group="2898"][data-slot-index="0"]').count(),1);
+ await page.reload();await page.locator('.course').first().waitFor();assert.equal(await page.locator('[data-card="5769"]').evaluate(el=>el.offsetLeft),slot2x);
+ await closeDetails();await page.locator('[data-slot-group="2898"][data-slot-index="0"]').click();assert.equal(await page.locator('[data-pick-course="5769"]').count(),0);await page.keyboard.press('Escape');
+ await page.evaluate(()=>navigator.serviceWorker.ready);await context.setOffline(true);await page.reload();await page.locator('.course').first().waitFor();assert.equal(await page.locator('[data-card="5769"]').count(),1);
+ await context.setOffline(false);await page.setViewportSize({width:390,height:844});await closeDetails();await page.locator('[data-slot-group="2898"][data-slot-index="0"]').click();
+ const box=await page.locator('#course-picker').boundingBox();assert.ok(box.x>=0&&box.x+box.width<=390);await page.screenshot({path:'/tmp/semester-picker-mobile.png',fullPage:true});
+ await page.keyboard.press('Escape');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ assert.deepEqual(errors,[]);console.log('PASS: selected-only canvas, slot capacity, picker locks, atomic replacement/reset, Finished protection, dependent cancellation/confirmation, stable slots, persistence and mobile/offline picker.');
+}finally{await browser.close();}
