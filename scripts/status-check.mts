@@ -75,9 +75,13 @@ try{
  assert.equal(await page.locator('.course [data-course-status="7450"]').inputValue(),'selected');
  await page.evaluate(()=>navigator.serviceWorker.ready);await context.setOffline(true);await page.reload();await page.locator('.course').first().waitFor();
  assert.equal(await page.locator('.course [data-course-status="6103"]').inputValue(),'finished');
- await context.setOffline(false);await page.setViewportSize({width:390,height:844});
+ await context.setOffline(false);await page.locator('.floating-progress .statistics-trigger').focus();
+ await page.locator('#statistics-tooltip').waitFor();
+ await page.setViewportSize({width:390,height:844});
+ await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
- await page.locator('.floating-progress .statistics-trigger').focus();const mobileTooltip=await page.locator('#statistics-tooltip').boundingBox();assert.ok(mobileTooltip.x>=0&&mobileTooltip.x+mobileTooltip.width<=390);
+ assert.equal(await page.locator('#statistics-tooltip').isVisible(),true);
+ const mobileTooltip=await page.locator('#statistics-tooltip').boundingBox();assert.ok(mobileTooltip.x>=0&&mobileTooltip.x+mobileTooltip.width<=390);
  await page.screenshot({path:'/tmp/semester-status-mobile.png',fullPage:true});
  assert.deepEqual(errors,[]);
  console.log('PASS: legacy migration, immutable core inclusion, card/detail status changes, segmented credit/course/semester/group statistics, persistence, backup round-trip, optional cascading removal and offline/mobile status UI.');

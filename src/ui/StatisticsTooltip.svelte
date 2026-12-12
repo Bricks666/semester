@@ -14,14 +14,14 @@
     element.style.left = `${left}px`;
     element.style.top = `${below + box.height > innerHeight - 10 ? Math.max(10, anchor.top - box.height - 9) : below}px`;
   }
-  function onScroll() {
+  function updatePosition() {
     const owner = tooltip()?.owner;
     if (owner && (owner.matches(':hover') || document.activeElement === owner)) position();
     else if (owner) dismissStatistics();
   }
   $effect(() => { if (view && element) void tick().then(position); });
 </script>
-<svelte:window onkeydown={(event) => { if (event.key === 'Escape' && tooltip()) { event.preventDefault(); dismissStatistics(); } }} onresize={dismissStatistics} onscroll={onScroll} />
+<svelte:window onkeydown={(event) => { if (event.key === 'Escape' && tooltip()) { event.preventDefault(); dismissStatistics(); } }} onresize={updatePosition} onscroll={updatePosition} />
 {#if view}
   <div id="statistics-tooltip" class="statistics-tooltip" role="tooltip" bind:this={element}
     onmouseenter={keepStatistics} onmouseleave={() => { if (document.activeElement !== view?.owner) dismissStatistics(); }}>
