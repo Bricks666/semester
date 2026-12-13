@@ -1,5 +1,6 @@
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { build, createServer } from 'vite';
+import { withPageMetadata } from './page-metadata.ts';
 
 const compiledTheme = await build({
   configFile: false,
@@ -36,7 +37,7 @@ try {
     .replace(stylesheet[0], () => `<style>${css}</style>`);
   const root = '<div id="workspace-root" style="display:contents"></div>';
   if (!shell.includes(root)) throw Error('Could not find the workspace HTML to pre-render.');
-  const workspace = shell.replace(root, () =>
+  const workspace = withPageMetadata(shell, 'workspace').replace(root, () =>
     `<div id="workspace-root" style="display:contents" data-prerendered>${renderWorkspace()}</div>`,
   );
   await writeFile('dist/index.html', workspace);

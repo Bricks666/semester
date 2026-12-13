@@ -1,9 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { defineConfig, type Plugin, type PreviewServer, type ViteDevServer } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { withPageMetadata } from './scripts/page-metadata.ts';
 
 const plannerFallback: Plugin = {
   name: 'planner-history-fallback',
+  transformIndexHtml(html, context) {
+    if (context.server) return withPageMetadata(html, 'workspace');
+  },
   configureServer(server) {
     installFallback(server);
     server.middlewares.use(async (request, response, next) => {

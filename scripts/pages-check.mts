@@ -8,6 +8,7 @@ const base = '/semester/';
 const output = new URL('../dist/', import.meta.url);
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
+  '.jpg': 'image/jpeg',
   '.js': 'text/javascript',
   '.json': 'application/json',
   '.svg': 'image/svg+xml',
@@ -45,6 +46,25 @@ try {
     const page = await context.newPage();
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
+    const publicUrl = 'https://bricks666.github.io/semester/';
+    const metadata = await browser.newContext({ javaScriptEnabled: false });
+    const staticPage = await metadata.newPage();
+    for (const [path, type] of [['', 'WebApplication'], ['example/', 'WebPage']]) {
+      assert.equal((await staticPage.goto(url + path))?.status(), 200);
+      assert.equal(await staticPage.locator('link[rel=canonical]').getAttribute('href'), publicUrl + path);
+      assert.equal(await staticPage.locator('meta[property="og:url"]').getAttribute('content'), publicUrl + path);
+      assert.equal(await staticPage.locator('meta[property="og:title"]').getAttribute('content'), await staticPage.title());
+      assert.equal(await staticPage.locator('meta[name="twitter:card"]').getAttribute('content'), 'summary_large_image');
+      assert.equal(await staticPage.locator('meta[property="og:image"]').getAttribute('content'), publicUrl + 'social-preview.jpg');
+      const schema = JSON.parse((await staticPage.locator('script[type="application/ld+json"]').textContent())!);
+      assert.equal(schema['@context'], 'https://schema.org');
+      assert.equal(schema['@type'], type);
+      assert.equal(schema.url, publicUrl + path);
+    }
+    const preview = await staticPage.request.get(url + 'social-preview.jpg');
+    assert.equal(preview.status(), 200);
+    assert.equal(preview.headers()['content-type'], 'image/jpeg');
+    await metadata.close();
     await page.goto(url);
     const icon = await page.locator('link[rel=icon]').getAttribute('href');
     assert.equal(icon, base + 'icon.svg');
@@ -77,7 +97,7 @@ try {
     await page.locator('#details h3').waitFor();
     assert.equal(new URL(page.url()).searchParams.get('course'), '6103');
     assert.deepEqual(errors, []);
-    console.log('PASS: GitHub Pages project path, manifest and worker scope, direct links via 404.html, and offline reload.');
+    console.log('PASS: GitHub Pages project path, social metadata and JSON-LD, manifest and worker scope, direct links via 404.html, and offline reload.');
   } finally {
     await browser.close();
   }
