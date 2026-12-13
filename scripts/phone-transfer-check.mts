@@ -24,11 +24,11 @@ try {
   await desktop.getByRole('button', { name: 'Export', exact: true }).click();
   await desktop.getByRole('dialog', { name: 'Export', exact: true }).waitFor();
   await desktop.getByRole('img', { name: 'Plan transfer QR code' }).waitFor();
-  await desktop.getByRole('button', { name: 'Copy link', exact: true }).click();
-  await desktop.getByText('Transfer link copied.').waitFor();
+  await desktop.getByRole('button', { name: 'Copy share link', exact: true }).click();
+  await desktop.getByText('Share link copied.').waitFor();
   const link = await desktop.evaluate(() => navigator.clipboard.readText());
   assert.match(link, /^http:\/\/localhost:4173\/#transfer=1\./);
-  assert.equal(link, await desktop.getByRole('textbox', { name: 'Transfer link' }).inputValue());
+  assert.equal(link, await desktop.getByRole('textbox', { name: 'Share link' }).inputValue());
 
   const context = await browser.newContext(devices['Pixel 7']);
   const mobile = await context.newPage();
@@ -78,7 +78,7 @@ try {
   await desktop.getByRole('heading', { name: 'Custom curriculum' }).waitFor();
   await desktop.locator('.program-actions-trigger').click();
   await desktop.locator('#transfer-plan').click();
-  await desktop.getByRole('textbox', { name: 'Transfer link' }).waitFor();
+  await desktop.getByRole('textbox', { name: 'Share link' }).waitFor();
   await desktop.getByText(/too large for a single QR code/).waitFor();
   assert.equal(await desktop.getByRole('img', { name: 'Plan transfer QR code' }).count(), 0);
   const downloadPromise = desktop.waitForEvent('download');

@@ -81,6 +81,20 @@ try {
     assert.match(new URL(deepLink).pathname, /^\/semester\/programs\/[^/]+\/canvas$/);
     assert.equal(new URL(deepLink).searchParams.get('course'), '6103');
 
+    await page.locator('.program-actions-trigger').click();
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    const shareLink = new URL(await page.getByRole('textbox', { name: 'Share link' }).inputValue());
+    assert.match(shareLink.hash, /^#transfer=1\./);
+    shareLink.hash = '';
+    assert.equal(shareLink.href, url);
+    const sharePreview = await page.request.get(shareLink.href);
+    assert.equal(sharePreview.status(), 200);
+    const shareHtml = await sharePreview.text();
+    assert.match(shareHtml, /<meta property="og:title" content="Semester — Course planner">/);
+    assert.match(shareHtml, /<meta property="og:description"/);
+    assert.match(shareHtml, /<meta property="og:image"/);
+    await page.getByRole('button', { name: 'Close transfer dialog' }).click();
+
     const direct = await browser.newContext({ serviceWorkers: 'block' });
     const saved = await page.evaluate(() => localStorage.getItem('semester.workspace.v1'));
     await direct.addInitScript(value => { if (value) localStorage.setItem('semester.workspace.v1', value); }, saved);

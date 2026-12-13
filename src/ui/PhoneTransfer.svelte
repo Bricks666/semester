@@ -26,7 +26,7 @@
     if (!outgoing) return;
     try {
       await navigator.clipboard.writeText(outgoing.link);
-      feedback = 'Transfer link copied.';
+      feedback = 'Share link copied.';
     } catch {
       linkInput?.focus();
       linkInput?.select();
@@ -69,15 +69,16 @@
         <p>This plan is too large for a single QR code.</p>
       {/if}
       <p>Anyone with the link or QR code can read the plan and its grades.</p>
-      <label for="phone-transfer-link">Transfer link</label>
-      <input id="phone-transfer-link" readonly value={outgoing.link} bind:this={linkInput} />
+      <label for="phone-transfer-link">Share link</label>
+      <p id="share-link-note">Use this link to send a copy of the plan. The address in your browser opens a plan saved on this device.</p>
+      <input id="phone-transfer-link" aria-describedby="share-link-note" readonly value={outgoing.link} bind:this={linkInput} />
       <p class="transfer-feedback" role="status">{feedback}</p>
     {:else if !error}
       <p role="status">Preparing transfer…</p>
     {/if}
     <div class="transfer-actions">
       <button onclick={() => downloadBackup(plan)}>Download JSON backup</button>
-      {#if outgoing}<button class="primary" onclick={copyLink}>Copy link</button>{/if}
+      {#if outgoing}<button class="primary" onclick={copyLink}>Copy share link</button>{/if}
     </div>
   {:else if incoming}
     <strong class="transfer-name">{incoming.archive.name}</strong>

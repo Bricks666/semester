@@ -11,7 +11,7 @@ The goal is to help you build a plan you can actually follow. Before moving a co
 - **See what’s left.** Track degree credits, estimated semesters remaining, and weekly class hours.
 - **Plan your GPA.** Record actual grades and try expected grades to see how different results affect your credit-weighted GPA.
 
-Your plans stay in your browser. The app works offline after the first connected visit, and you can export a JSON backup to keep a copy or move a plan to another device.
+Your plans stay in your browser. The app works offline after the first connected visit. To send a copy of a program to another device, open its menu and choose **Export → Copy share link** or **Download JSON backup**. The saved-program address in your browser is local to your workspace.
 
 ## Try it
 
