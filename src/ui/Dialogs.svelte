@@ -6,6 +6,7 @@
   import CourseGraph from './CourseGraph.svelte';
   import GradeSettings from './GradeSettings.svelte';
   import PhoneTransfer from './PhoneTransfer.svelte';
+  import UniversityImport from './UniversityImport.svelte';
 
   const modal = $derived(dialog()), choice = $derived(picker());
   let error = $state('');
@@ -20,6 +21,8 @@
 </script>
 {#if modal?.kind === 'move'}
   <MoveDialog source={modal.source} opener={modal.opener} />
+{:else if modal?.kind === 'university-import'}
+  <UniversityImport opener={modal.opener} {close} />
 {:else if modal?.kind === 'graph'}
   <CourseGraph opener={modal.opener} />
 {:else if modal?.kind === 'grades'}

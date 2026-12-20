@@ -7,11 +7,20 @@ The goal is to help you build a plan you can actually follow. Before moving a co
 ## What you can do
 
 - **Explore your curriculum.** Follow prerequisite arrows or open a course’s full dependency graph.
+- **Import from your university.** Connect to INI University through GTU/Vici and import all programs available in your student account, with their mandatory and optional courses.
 - **Build a schedule.** Choose electives and move courses between semesters. Semester checks prerequisite order and credit limits and explains blocked choices.
 - **See what’s left.** Track degree credits, estimated semesters remaining, and weekly class hours.
 - **Plan your GPA.** Record actual grades and try expected grades to see how different results affect your credit-weighted GPA.
 
 Your plans stay in your browser. The app works offline after the first connected visit. To send a copy of a program to another device, open its menu and choose **Export → Copy share link** or **Download JSON backup**. The saved-program address in your browser is local to your workspace.
+
+## Import from university
+
+Choose **Import from university**, select **INI University** and **Georgian Technical University (Vici)**, and enter your university credentials. If the portal requests SMS verification, enter the code; use **Send SMS code** if you have not received one. Review the downloaded programs, then choose **Import all programs**. Existing plans are kept; each imported program starts as a new plan without grades or study history. You can also continue importing JSON files with **Import a program**.
+
+University import requires an internet connection. Credentials go directly from your browser to the university over HTTPS. The app keeps your password and sign-in token only in memory during import and discards them when you close the dialog. Only course catalogs are saved on your device, where planning continues offline.
+
+GTU/Vici is the first supported INI installation. Other universities need verified endpoints and compatible login/catalog responses before being added to `src/imports/providers.ts`. Browser access depends on the university's cross-origin policy. The integration is covered by mocked API checks; real student-account compatibility still needs verification against the university portal. Do not put real credentials in tests or share them in issue reports.
 
 ## Try it
 
