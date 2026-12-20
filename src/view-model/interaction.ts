@@ -6,7 +6,7 @@ import { showGraph } from './course-graph.ts';
 import { inspectCourse, zoom } from './workspace.ts';
 
 export type DialogState =
-  | { kind: 'rename' | 'grades' | 'semester'; opener?: HTMLElement }
+  | { kind: 'rename' | 'grades' | 'semester' | 'university-import'; opener?: HTMLElement }
   | { kind: 'picker'; groupId: string; index: number; semester: number; opener?: HTMLElement }
   | { kind: 'move'; source: Partial<MoveSource>; opener?: HTMLElement }
   | { kind: 'graph'; courseId: string; opener?: HTMLElement }

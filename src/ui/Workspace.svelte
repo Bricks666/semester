@@ -99,6 +99,7 @@
       {/each}
     </div>
     <button class="import sidebar-import" data-upload="" onclick={() => upload.click()}>＋ Import a program</button>
+    <button class="university-import-action" onclick={(event) => dialog.set({ kind: 'university-import', opener: event.currentTarget })}>Import from university</button>
     <div class="sidebar-bottom">
       <div class="local-note"><span class="status-dot"></span> Local by design<p>Your plans stay on your device.<br />No account. No distractions.</p></div>
       <label class="theme-label">Appearance
@@ -142,6 +143,7 @@
           <h2>A clear path starts here.</h2>
           <p>Bring your university program into one connected view.<br />Plan semesters, explore prerequisites, and make every credit count.</p>
           <button class="primary" data-upload="" onclick={() => upload.click()}>＋ Import your program</button>
+          <button class="university-import-action" onclick={(event) => dialog.set({ kind: 'university-import', opener: event.currentTarget })}>Import from university</button>
           <button id="sample" onclick={async () => { await exploreSample(); }}>Explore the example program ↗</button>
           <p class="small">JSON program files · Saved automatically · Works offline</p>
           <a class="gpa-link" href={sitePath('example/')}>Preview the example plan</a>
@@ -182,3 +184,11 @@
 
 <Dialogs />
 <StatisticsTooltip />
+
+<style>
+  .university-import-action { font-size: 12px; padding: 11px; }
+  .sidebar > .university-import-action { margin-top: 8px; }
+  @media (max-width: 640px) {
+    .sidebar > .university-import-action { order: 5; width: 100%; margin-top: 0; }
+  }
+</style>

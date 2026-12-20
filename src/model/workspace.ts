@@ -117,10 +117,18 @@ export function describeProgram(data: unknown) {
 }
 
 export function addProgram(data: unknown, name: string) {
-  const { raw, plan } = prepareProgram(data);
-  const item = { id: crypto.randomUUID(), name, raw, ...plan };
-  programs.set(current => [...current, item]);
-  navigate({ programId: item.id, tab: 'overview', courseId: '' });
+  addPrograms([{ data, name }]);
+}
+
+export function addPrograms(items: { data: unknown; name: string }[]) {
+  if (!items.length) throw Error('Choose at least one program to import.');
+  // Prepare the complete batch before changing the workspace.
+  const added = items.map(({ data, name }) => {
+    const { raw, plan } = prepareProgram(data);
+    return { id: crypto.randomUUID(), name, raw, ...plan };
+  });
+  programs.set(current => [...current, ...added]);
+  navigate({ programId: added[0].id, tab: 'overview', courseId: '' });
   persist();
 }
 
